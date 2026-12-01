@@ -1,0 +1,107 @@
+.login-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: var(--wms-space-6);
+  background: radial-gradient(1200px 600px at 50% -10%, #e6effb 0%, var(--wms-bg-main) 55%);
+}
+
+.login-card {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 24rem;
+  padding: var(--wms-space-8) var(--wms-space-6) var(--wms-space-6);
+  background: var(--wms-bg-surface);
+  border: 1px solid var(--wms-border);
+  border-top: 4px solid var(--wms-primary);
+  border-radius: var(--wms-radius-lg);
+  box-shadow: var(--wms-shadow-lg);
+}
+
+h1,
+h2 {
+  text-align: center;
+}
+
+h1 {
+  margin-bottom: var(--wms-space-1);
+  color: var(--wms-primary);
+  font-size: 1.6rem;
+}
+
+h2 {
+  margin-bottom: var(--wms-space-5);
+  color: var(--wms-text-muted);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+label {
+  display: block;
+  margin-top: var(--wms-space-4);
+  font-weight: 600;
+}
+
+input {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 0.35rem;
+}
+
+button {
+  width: 100%;
+  margin-top: var(--wms-space-5);
+}
+
+button:disabled {
+  cursor: wait;
+}
+
+.visibility {
+  margin-top: var(--wms-space-3);
+  background: var(--wms-bg-surface);
+  color: var(--wms-primary);
+  border: 1px solid var(--wms-border-strong);
+}
+
+.visibility:hover:not(:disabled) {
+  background: var(--wms-bg-hover);
+  border-color: var(--wms-primary);
+  color: var(--wms-primary);
+}
+
+.field-error {
+  display: block;
+  min-height: 1.1rem;
+  margin-top: var(--wms-space-1);
+  color: var(--wms-danger);
+  font-size: 0.875rem;
+}
+
+.session-note {
+  margin-top: var(--wms-space-5);
+  padding-top: var(--wms-space-4);
+  border-top: 1px solid var(--wms-border);
+  color: var(--wms-text-muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

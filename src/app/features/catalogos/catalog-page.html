@@ -1,0 +1,158 @@
+<header>
+  <h1>{{ config.title }}</h1>
+  <p>{{ config.description }}</p>
+</header>
+<div class="toolbar">
+  <label for="catalog-search"
+    >Buscar por nombre o identificador<input
+      id="catalog-search"
+      type="search"
+      [value]="query()"
+      (input)="filter($any($event.target).value)" /></label
+  ><button type="button" (click)="load()" [disabled]="loading()">Actualizar</button>
+  @if (canCreate()) {
+    <button type="button" (click)="openForm()" [disabled]="editing()">
+      Registrar {{ config.singular }}
+    </button>
+  }
+</div>
+@if (notice()) {
+  <p role="status" class="notice">{{ notice() }}</p>
+}
+@if (editing()) {
+  <section class="panel" aria-labelledby="catalog-form-title">
+    <h2 id="catalog-form-title">{{ editingId() === null ? 'Registrar' : 'Editar' }} {{ config.singular }}</h2>
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      <fieldset [disabled]="saving()">
+        <legend>Datos del registro</legend>
+        <div class="fields">
+          @for (field of config.fields; track field.key) {
+            @if (!(kind === 'usuarios' && editingId() !== null && (field.key === 'password' || field.key === 'username'))) {
+            <div>
+              <label [for]="'field-' + field.key"
+                >{{ field.label }}{{ field.required ? ' *' : '' }}</label
+              >
+              @switch (field.type) {
+                @case ('role') {
+                  <select [id]="'field-' + field.key" [formControlName]="field.key">
+                    <option value="">Selecciona un rol</option>
+                    @for (role of roles(); track role) {
+                      <option [value]="role">{{ role.replaceAll('_', ' ') }}</option>
+                    }
+                  </select>
+                }
+                @case ('driver') {
+                  <select [id]="'field-' + field.key" [formControlName]="field.key">
+                    <option [ngValue]="null">Sin conductor</option>
+                    @for (driver of drivers(); track driver.idUsuario) {
+                      <option [ngValue]="driver.idUsuario">
+                        {{ driver.nombre }} {{ driver.apellido }}
+                      </option>
+                    }
+                  </select>
+                }
+                @default {
+                  <input
+                    [id]="'field-' + field.key"
+                    [type]="field.type || 'text'"
+                    [readOnly]="kind === 'productos' && editingId() !== null && field.key === 'stockDisponible'"
+                    [formControlName]="field.key"
+                    [attr.step]="field.type === 'number' ? (field.integer ? '1' : 'any') : null"
+                    [attr.min]="field.type === 'number' ? 0 : null"
+                    [attr.maxlength]="field.maxLength ?? null"
+                    [attr.autocomplete]="field.type === 'password' ? 'new-password' : 'off'"
+                    [attr.aria-describedby]="'help-' + field.key"
+                    [attr.aria-invalid]="
+                      form.controls[field.key].touched && form.controls[field.key].invalid
+                    "
+                  />
+                }
+              }
+              <small [id]="'help-' + field.key">{{ field.help }}</small>
+              @if (form.controls[field.key].touched && form.controls[field.key].invalid) {
+                <p class="error">
+                  Revisa {{ field.label.toLowerCase() }}.
+                  {{ field.required ? 'Este campo es obligatorio.' : '' }} {{ field.help }}
+                </p>
+              }
+            </div>
+            }
+          }
+        </div>
+        @if (driverError()) {
+          <p role="alert">{{ driverError() }}</p>
+        }
+        @if (formError()) {
+          <p class="error" role="alert">{{ formError() }}</p>
+        }
+        <div class="actions">
+          <button type="submit">{{ saving() ? 'Guardando…' : 'Guardar registro' }}</button
+          ><button type="button" class="secondary" (click)="cancel()">Cancelar</button>
+        </div>
+      </fieldset>
+    </form>
+  </section>
+}
+@if (loading()) {
+  <p role="status">Cargando catálogo…</p>
+} @else if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+} @else {
+  <section class="panel">
+    <p role="status">{{ total() }} registros encontrados</p>
+    <div class="table-scroll" tabindex="0" role="region" [attr.aria-label]="config.title">
+      <table>
+        <caption>
+          {{
+            config.title
+          }}
+        </caption>
+        <thead>
+          <tr>
+            @for (column of config.columns; track column.key) {
+              <th scope="col">{{ column.label }}</th>
+            }
+            @if (canCreate()) { <th scope="col">Acciones</th> }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of visible(); track rowId(row)) {
+            <tr>
+              @for (column of config.columns; track column.key) {
+                <td>{{ cell(row, column.key) }}</td>
+              }
+              @if (canCreate()) {
+                <td><button type="button" [disabled]="saving() || editing() || !canMaintain(row)" (click)="editRecord(row)">Editar</button>
+                <button type="button" [disabled]="saving() || editing() || !canDeactivateRow(row)" (click)="requestDeactivation(row)">Desactivar</button>
+                @if(canReturn(row)){<button type="button" (click)="requestReturn(row)" [disabled]="saving() || editing()">Registrar retorno</button>}</td>
+              }
+            </tr>
+          } @empty {
+            <tr>
+              <td [attr.colspan]="config.columns.length">No hay registros que coincidan.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <nav class="actions" aria-label="Páginas del catálogo">
+      <button type="button" [disabled]="page() <= 1" (click)="goToPage(page() - 1)">Anterior</button
+      ><span>Página {{ page() }} de {{ pages() }}</span
+      ><button type="button" [disabled]="page() >= pages()" (click)="goToPage(page() + 1)">
+        Siguiente
+      </button>
+    </nav>
+  </section>
+}
+
+
+@if (deactivatingId() !== null) {
+  <section class="panel" aria-labelledby="deactivate-title">
+    <h2 id="deactivate-title">Confirmar desactivación de {{ config.singular }} {{ deactivatingId() }}</h2>
+    <p>Se conservará el historial y el inventario. No podrá utilizarse en nuevas operaciones. El servidor protege pedidos abiertos, reservas, tareas asignadas, conductores, tu propia cuenta y el administrador activo.</p>
+    <button type="button" [disabled]="saving()" (click)="confirmDeactivation()">Confirmar desactivación</button>
+    <button type="button" [disabled]="saving()" (click)="deactivatingId.set(null)">Cancelar</button>
+  </section>
+}
+
+@if(returningId()!==null){<section class="panel" aria-labelledby="return-truck-title"><h2 id="return-truck-title">Registrar retorno físico del camión {{returningId()}}</h2><p>Confirma que el vehículo regresó. El servidor exige todas sus entregas totales; los rechazos y pedidos abiertos bloquean esta acción. No se reingresa stock automáticamente.</p><label for="truck-return-note">Observaciones del retorno (obligatorio)</label><textarea id="truck-return-note" [formControl]="returnNote" maxlength="200" [readOnly]="saving()"></textarea>@if(returnNote.touched&&(returnNote.invalid||!returnNote.value.trim())){<p role="alert">Describe el retorno en hasta 200 caracteres.</p>}<button type="button" (click)="confirmReturn()" [disabled]="saving() || returnNote.invalid || !returnNote.value.trim()">Confirmar retorno físico</button><button type="button" (click)="returningId.set(null)" [disabled]="saving()">Cancelar</button></section>}

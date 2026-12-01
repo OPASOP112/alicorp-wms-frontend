@@ -1,0 +1,21 @@
+<section aria-label="Lector de códigos con cámara">
+  <h2>Leer código con cámara</h2>
+  <p>Apunta al código que solicita esta operación. La lectura se procesa en este dispositivo.</p>
+  @if (cameras().length > 1) {
+    <label>Cámara<select #camera [value]="selectedCamera()" (change)="changeCamera(camera.value)">
+      <option value="">Trasera automática</option>
+      @for (item of cameras(); track item.deviceId) {
+        <option [value]="item.deviceId">{{ item.label || 'Cámara ' + ($index + 1) }}</option>
+      }
+    </select></label>
+  }
+  <video #preview autoplay muted playsinline [hidden]="!active()" aria-label="Vista previa de la cámara"></video>
+  <div class="actions">
+    <button type="button" [disabled]="starting() || active()" (click)="start()">{{ starting() ? 'Solicitando cámara…' : 'Escanear código' }}</button>
+    @if (starting() || active()) { <button type="button" (click)="stop()">Detener cámara</button> }
+  </div>
+  @if (active()) { <p role="status">Buscando un código. Mantén la etiqueta enfocada.</p> }
+  @if (error()) { <p role="alert">{{ error() }}</p> }
+  @if (code()) { <p role="status">Código leído: <strong>{{ code() }}</strong></p> }
+  <p class="note">{{ notice() }}</p>
+</section>

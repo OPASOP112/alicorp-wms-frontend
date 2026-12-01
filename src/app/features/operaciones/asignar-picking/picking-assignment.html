@@ -1,0 +1,63 @@
+<h1>{{ reassigning() ? 'Reasignar picking pendiente' : 'Asignar picking' }}</h1>
+<div class="actions">
+  <button type="button" [class.secondary]="reassigning()" [disabled]="busy() || loading()" [attr.aria-pressed]="!reassigning()" (click)="changeMode(false)">Nueva asignación</button>
+  <button type="button" [class.secondary]="!reassigning()" [disabled]="busy() || loading()" [attr.aria-pressed]="reassigning()" (click)="changeMode(true)">Reasignar pendiente</button>
+</div>
+    <p>Selecciona una orden confirmada y un operario activo para preparar su recolección.</p>
+    @if (error()) {
+      <p role="alert" class="error">{{ error() }}</p>
+    }
+    @if (message()) {
+      <p role="status">{{ message() }}</p>
+    }
+    @if (loading()) {
+      <p role="status">Cargando órdenes y operarios…</p>
+    }
+    <div class="actions">
+      <button type="button" class="secondary" (click)="load()" [disabled]="busy() || loading()">Actualizar</button>
+    </div>
+    <form class="panel" [formGroup]="form" (ngSubmit)="review()">
+      <fieldset [disabled]="busy() || loading()">
+        <legend>Asignación</legend>
+        <div class="grid">
+          <label
+            >{{ reassigning() ? 'Orden con picking asignado' : 'Orden confirmada' }}<select formControlName="idOrden">
+              <option [ngValue]="0">Selecciona una orden</option>
+              @for (order of orders(); track order.idOrden) {
+                <option [ngValue]="order.idOrden">
+                  {{ order.numeroOrden }} · {{ order.razonSocialCliente || order.nombreCliente }}
+                </option>
+              }
+            </select></label
+          ><label
+            >Operario de picking<select formControlName="idOperarioPicking">
+              <option [ngValue]="0">Selecciona un operario</option>
+              @for (user of users(); track user.idUsuario) {
+                <option [ngValue]="user.idUsuario">
+                  {{ user.nombre }} {{ user.apellido }} · {{ user.username }}
+                </option>
+              }
+            </select></label
+          >
+        </div>
+        <div class="actions">
+          <button type="submit">Revisar asignación</button>
+        </div>
+      </fieldset>
+    </form>
+    @if (reviewing()) {
+      <section class="panel">
+        <h2>Confirmar asignación</h2>
+        <p>Orden {{ selectedOrder() }} → {{ selectedUser() }}</p>
+        <p>@if (reassigning()) {
+          Operario actual: {{ currentAssignment()?.nombreOperarioPicking }} ({{ currentAssignment()?.idOperarioPicking }}).
+          Se conservarán las tareas y el inventario. El servidor rechazará el cambio si el trabajo comenzó o tiene incidencias.
+        } @else { Se crearán las tareas para este operario. }</p>
+        <div class="actions">
+          <button type="button" [disabled]="busy()" (click)="save()">
+            {{ busy() ? 'Asignando…' : 'Confirmar asignación' }}
+          </button>
+          <button type="button" class="secondary" [disabled]="busy()" (click)="reviewing.set(false)">Cancelar</button>
+        </div>
+      </section>
+    }

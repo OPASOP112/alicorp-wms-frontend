@@ -1,0 +1,191 @@
+:host {
+  display: block;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.app-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  min-height: var(--wms-header-height);
+  padding: 0.75rem 1.5rem;
+  color: var(--wms-bg-surface);
+  background: linear-gradient(135deg, var(--wms-primary) 0%, #003a7a 100%);
+  box-shadow: var(--wms-shadow-md);
+}
+
+.brand,
+.identity {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.brand strong {
+  font-size: 1.25rem;
+  letter-spacing: 0.01em;
+}
+
+.brand span,
+.username {
+  font-size: 0.875rem;
+}
+
+.brand span,
+.role {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.session {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.session-actions {
+  position: relative;
+}
+
+.logout-menu {
+  position: absolute;
+  top: calc(100% + 0.75rem);
+  right: 0;
+  z-index: 30;
+  width: min(22rem, calc(100vw - 2rem));
+  padding: 1.1rem;
+  border: 1px solid var(--wms-border);
+  border-radius: var(--wms-radius-lg);
+  color: var(--wms-text-main);
+  background: var(--wms-bg-surface);
+  box-shadow: var(--wms-shadow-lg);
+}
+
+.logout-menu h2 {
+  margin: 0 0 0.4rem;
+  color: var(--wms-text-main);
+  font-size: 1rem;
+}
+
+.logout-menu p {
+  margin: 0;
+  color: var(--wms-text-muted);
+  font-size: 0.875rem;
+}
+
+.logout-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.identity {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.username {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.role {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+button {
+  min-height: 44px;
+  padding: 0.6rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  border-radius: var(--wms-radius-md);
+  color: var(--wms-bg-surface);
+  background: rgba(255, 255, 255, 0.1);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+button:hover:not(:disabled) {
+  background: var(--wms-bg-surface);
+  color: var(--wms-primary);
+}
+
+button:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+button:focus-visible {
+  outline: 3px solid var(--wms-bg-surface);
+  outline-offset: 3px;
+}
+
+.logout-menu button {
+  min-height: 40px;
+  padding: 0.5rem 0.75rem;
+  border-color: var(--wms-primary);
+  color: var(--wms-bg-surface);
+  background: var(--wms-primary);
+  font-size: 0.875rem;
+}
+
+.logout-menu button:hover:not(:disabled) {
+  color: var(--wms-bg-surface);
+  background: var(--wms-primary-hover);
+}
+
+.logout-menu button.secondary {
+  border-color: var(--wms-border-strong);
+  color: var(--wms-primary);
+  background: var(--wms-bg-surface);
+}
+
+.logout-menu button.secondary:hover:not(:disabled) {
+  color: var(--wms-primary);
+  background: var(--wms-bg-hover);
+}
+
+.skip-link {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 10;
+  padding: 0.75rem 1rem;
+  color: var(--wms-primary);
+  background: var(--wms-bg-surface);
+  border-radius: 0.25rem;
+  transform: translateY(-200%);
+  transition: transform 0.15s ease;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+  outline: 3px solid var(--wms-text-main);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .app-header {
+    align-items: flex-start;
+    padding: 0.9rem 1rem;
+  }
+
+  .identity {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .session {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

@@ -1,0 +1,192 @@
+<a routerLink="/ventas/pedidos">← Pedidos</a>
+<p class="eyebrow">Ventas · CU-002</p>
+<h1>{{ draftId === null ? 'Nuevo pedido' : 'Editar borrador ' + draftNumber() }}</h1>
+<p class="muted">
+  Selecciona el cliente, agrega productos y revisa el pedido antes de confirmar.
+</p>
+
+@if (loading()) {
+  <p role="status">Cargando clientes y productos…</p>
+}
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+@if (toastMessage()) {
+  <p role="status">{{ toastMessage() }}</p>
+}
+@if (uncertain()) {
+  <p role="alert">No se pudo comprobar el resultado. Consulta el pedido antes de volver a enviar.</p>
+  <a [routerLink]="['/ventas/pedidos', draftId]">Consultar estado del pedido</a>
+}
+@if (!loading() && !ready()) {
+  <button type="button" (click)="loadCatalogs()">
+    Reintentar carga de clientes y productos
+  </button>
+}
+
+@if (!loading() && ready()) {
+  <p>El stock de los productos seleccionados se consulta cada 15 segundos mientras esta pantalla está visible.</p>
+  @if(stockMessage()){<p role="status" class="notice">{{stockMessage()}}</p>}
+  <button type="button" (click)="refreshSelectedStock()" [disabled]="busy() || refreshingStock() || !lines().length">{{refreshingStock()?'Actualizando stock…':'Actualizar stock seleccionado'}}</button>
+  
+  <form [formGroup]="form" (ngSubmit)="review()">
+    <fieldset [disabled]="busy() || uncertain()">
+      <legend>Datos del pedido</legend>
+      <div class="grid">
+        <label>
+          Buscar cliente por nombre, RUC o DNI
+          <input #q type="search" (input)="searchCustomers(q.value)" />
+        </label>
+        <label>
+          Cliente
+          <select formControlName="idCliente">
+            <option [ngValue]="0">Selecciona un cliente</option>
+            @for (c of filteredCustomers(); track c.idCliente) {
+              <option [ngValue]="c.idCliente">
+                {{ c.razonSocial || c.nombre }} · {{ c.ruc || c.dni }}
+              </option>
+            }
+          </select>
+        </label>
+        @if (customerSearchError()) {
+          <p class="error" role="alert">{{ customerSearchError() }}</p>
+        }
+        @if (!customerSearchError() && customerQuery().trim() && !filteredCustomers().length) {
+          <p class="notice" role="status">
+            No se encontraron resultados para «{{ customerQuery() }}».
+            <a routerLink="/ventas/clientes" [queryParams]="{ nuevo: 1 }">Registrar nuevo cliente</a>
+          </p>
+        }
+        <label>
+          Prioridad
+          <input formControlName="prioridad" maxlength="10" placeholder="Según acuerdo de atención" />
+        </label>
+        <label>
+          Observaciones
+          <textarea formControlName="observaciones" maxlength="255" rows="2"></textarea>
+        </label>
+      </div>
+      
+      @if (selectedCustomerData(); as sc) {
+        <p role="status">Dirección: {{ sc.direccion || 'No informada' }} · Teléfono: {{ sc.telefono || 'No informado' }}</p>
+      }
+      
+      <section class="panel">
+        <h2>Productos</h2>
+        <div class="toolbar">
+          <label>
+            Producto
+            <select #product>
+              <option value="">Selecciona un producto</option>
+              @for (p of products(); track p.idProducto) {
+                <option [value]="p.idProducto">
+                  {{ p.nombre }} · Disponible: {{ p.stockDisponible ?? 'No informado' }}
+                </option>
+              }
+            </select>
+          </label>
+          <label>Cantidad<input #qty type="number" min="1" step="1" value="1" /></label>
+          <button type="button" (click)="add(+product.value, +qty.value)">Agregar</button>
+        </div>
+        
+        <div class="table-wrap">
+          <table>
+            <caption>Detalle preparado</caption>
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Cantidad</th>
+                <th>Stock</th>
+                <th>Precio</th>
+                <th>Subtotal estimado</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (l of lines(); track l.product.idProducto) {
+                <tr>
+                  <td>{{ l.product.nombre }}</td>
+                  <td>
+                    <input #lineQuantity type="number" min="1" max="2147483647" step="1"
+                      [value]="l.quantity" [attr.aria-label]="'Cantidad de ' + l.product.nombre"
+                      (change)="lineQuantity.value = setQuantity(l.product.idProducto, +lineQuantity.value)" />
+                  </td>
+                  <td>
+                    <span [class]="'stock-badge ' + stockStatusClass(l)">{{ getStockStatus(l) }}</span>
+                    <span class="muted"> · {{ l.product.stockDisponible ?? 'No informado' }}</span>
+                    @if (maxSuggested(l); as max) {
+                      <div class="muted">Máx. sugerido: {{ max }}</div>
+                    }
+                  </td>
+                  <td>{{ l.product.precio | currency: 'PEN' : 'S/ ' }}</td>
+                  <td>{{ l.product.precio * l.quantity | currency: 'PEN' : 'S/ ' }}</td>
+                  <td>
+                    <button type="button" (click)="remove(l.product.idProducto)" [attr.aria-label]="'Quitar ' + l.product.nombre">
+                      Quitar
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6">Agrega al menos un producto.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        
+        <p class="total">Estimado {{ total() | currency: 'PEN' : 'S/ ' }}</p>
+        <p class="muted">
+          El servidor valida disponibilidad y determina el total definitivo. No se reserva stock hasta confirmar.
+        </p>
+      </section>
+      <button type="submit">Revisar pedido</button>
+    </fieldset>
+  </form>
+
+  @if (reviewing()) {
+    <section class="panel" aria-labelledby="review-title">
+      <h2 id="review-title">Revisión final</h2>
+      <p>
+        Cliente: {{ selectedCustomer() }} · {{ lines().length }} productos · Estimado
+        {{ total() | currency: 'PEN' : 'S/ ' }}
+      </p>
+      <p>
+        Guardar como borrador no reserva stock. Confirmar guarda los cambios y reserva stock
+        con precios vigentes, conservando el número del pedido existente.
+      </p>
+      
+      <div class="actions">
+        <button [disabled]="busy() || uncertain() || form.invalid || hasStockExceeded()" (click)="save(false)">
+          {{ busy() ? 'Guardando…' : 'Confirmar pedido' }}
+        </button>
+        <button [disabled]="busy() || uncertain() || form.invalid || hasStockExceeded()" (click)="save(true)">
+          {{ draftId === null ? 'Guardar borrador nuevo' : 'Guardar cambios del borrador' }}
+        </button>
+        <button [disabled]="busy() || uncertain()" (click)="reviewing.set(false)">
+          Continuar editando
+        </button>
+      </div>
+
+      @if (stockExceededLines().length) {
+        <div class="error" role="alert">
+          No se puede confirmar con stock insuficiente. Ajusta la cantidad a la máxima disponible o elimina estos productos:
+          <ul>
+            @for (l of stockExceededLines(); track l.product.idProducto) {
+              <li>
+                {{ l.product.nombre }}: solicitó {{ l.quantity }}, disponible {{ l.product.stockDisponible }}.
+                Máx. sugerido: {{ maxSuggested(l) ?? l.product.stockDisponible }}.
+              </li>
+            }
+          </ul>
+        </div>
+      }
+      
+      @if (form.invalid) {
+        <p class="error" role="alert">
+          Faltan datos. Selecciona un cliente de la lista y completa los campos requeridos.
+        </p>
+      }
+    </section>
+  }
+}

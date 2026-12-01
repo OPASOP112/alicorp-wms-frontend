@@ -1,0 +1,108 @@
+@if(operatorError()){<button type="button" (click)="loadOperators()" [disabled]="loadingOperators()">Reintentar operarios</button>}
+@if(loadingOperators()){<p role="status">Cargando operarios…</p>}
+<header>
+  <p class="eyebrow">Control de operaciones</p>
+  <h1>Productividad</h1>
+  <p>Consulta los reportes de trabajo registrados por el sistema.</p>
+</header>
+<aside class="notice" aria-label="Alcance del reporte">
+  <strong>Interpretación del reporte</strong><p>Los reportes nuevos calculan pedidos y tiempos del operario en el periodo. Los históricos generados antes de la corrección pueden contener cifras no fiables; genera un reporte nuevo seleccionando operario. Sin operario se consultan históricos cuyo periodo esté contenido en las fechas elegidas. La exportación no está disponible.</p></aside>
+@if (operatorError()) {
+  <p role="alert">{{ operatorError() }}</p>
+}
+<form [formGroup]="form" (ngSubmit)="consultar()" class="panel">
+  <fieldset [disabled]="busy()">
+    <legend>Parámetros del reporte</legend>
+    <div class="filters">
+      <label for="report-operator"
+        >Operario (opcional)<select
+          id="report-operator"
+          formControlName="idOperario"
+          aria-describedby="report-help"
+        >
+          <option [ngValue]="null">Sin seleccionar operario</option>
+          @for (operator of operators(); track operator.idUsuario) {
+            <option [ngValue]="operator.idUsuario">
+              {{ operator.nombre }} {{ operator.apellido }} · {{ operator.username }}
+            </option>
+          }
+        </select></label
+      >
+      <label for="report-from"
+        >Desde<input id="report-from" type="date" formControlName="fechaInicio"
+      /></label>
+      <label for="report-to"
+        >Hasta<input id="report-to" type="date" formControlName="fechaFin"
+      /></label>
+    </div>
+    <p id="report-help" class="muted">
+      Selecciona un operario registrado. Al consultar, el sistema puede generar y guardar un reporte
+      nuevo.
+    </p>
+    <button type="submit">{{ busy() ? 'Consultando…' : 'Consultar reporte' }}</button>
+  </fieldset>
+</form>
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+@if (busy()) {
+  <p role="status">Consultando los reportes…</p>
+} @else if (consulted()) {
+  <section class="panel">
+    <h2>Resultados del servicio</h2>
+    <p role="status">{{ rows().length }} reportes recibidos.</p>
+    @if (!rows().length) {
+      <p>No hay reportes para mostrar.</p>
+    } @else {
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla de productividad">
+        <table>
+          <caption>
+            Periodos y cifras devueltos por el sistema
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Reporte</th>
+              <th scope="col">Operario</th>
+              <th scope="col">Periodo</th>
+              <th scope="col">Pedidos completados</th>
+              <th scope="col">Tiempo promedio (min)*</th>
+              <th scope="col">Incidencias</th>
+              <th scope="col">Productos recolectados</th>
+              <th scope="col">Generado</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track $index) {
+              <tr>
+                <td>{{ row.idReporte }}</td>
+                <td>
+                  {{ row.nombreOperario || 'Sin nombre'
+                  }}<small>ID {{ row.idOperario ?? '—' }}</small>
+                </td>
+                <td>{{ row.fechaInicio || '—' }} / {{ row.fechaFin || '—' }}</td>
+                <td>{{ row.pedidosCompletados ?? '—' }}</td>
+                <td>{{ row.tiempoPromedioPorPedido ?? '—' }}</td>
+                <td>{{ row.incidenciasRegistradas ?? '—' }}</td>
+                <td>{{ row.productosRecolectados ?? '—' }}</td>
+                <td>{{ row.fechaGeneracion?.replace('T', ' ') || '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="muted">
+        * Valor informado por el servicio. La unidad y el cálculo deben confirmarse antes de
+        comparar rendimiento.
+      </p>
+    }
+  </section>
+} @else if (!error()) {
+  <p class="muted">Selecciona los parámetros y pulsa Consultar reporte para comenzar.</p>
+}
+
+
+
+<section aria-label="Exportación de productividad">
+  <p>El CSV contiene las {{ rows().length }} filas del último resultado consultado.</p>
+  <button type="button" [disabled]="busy() || !consulted() || !rows().length" (click)="exportCsv()">Exportar resultado CSV</button>
+</section>

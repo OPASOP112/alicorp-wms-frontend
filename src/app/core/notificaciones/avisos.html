@@ -1,0 +1,12 @@
+<section aria-label="Avisos de trabajo" class="avisos">
+ <button type="button" (click)="expanded.set(!expanded())" [attr.aria-expanded]="expanded()" aria-controls="work-notices">Avisos de trabajo ({{ rows().length }})</button>
+ @if (failed()) {<p role="status">No se pudieron actualizar los avisos. Los datos mostrados pueden estar desactualizados.</p>}
+ <div id="work-notices" [hidden]="!expanded()">
+  <p>Se consultan automáticamente cada 15 segundos mientras esta pantalla está visible. Disponibles durante esta sesión.</p>
+  <ul aria-live="polite">
+   @for(row of rows();track row.clave){<li><a [routerLink]="row.ruta">{{row.mensaje}}: {{row.cantidad}}</a></li>}
+   @empty {<li>Sin trabajo pendiente en las etapas de tu rol.</li>}
+  </ul>
+  <button type="button" (click)="update()">Actualizar avisos</button>
+ </div>
+</section>

@@ -1,0 +1,219 @@
+<header>
+  <p class="eyebrow">Analítica de operaciones</p>
+  <h1>Pronóstico de demanda</h1>
+  <p>Proyección semanal por producto mediante regresión lineal sobre la demanda real registrada.</p>
+</header>
+
+<aside class="notice" aria-label="Cómo se calcula el pronóstico">
+  <strong>Cómo se calcula</strong>
+  <p>
+    El sistema toma la demanda de los pedidos confirmados (no borrador) de las últimas
+    semanas, la agrupa por semana y ajusta una recta <em>y = a + b·t</em>. La proyección continúa
+    esa tendencia. Las métricas MAE, RMSE y R² describen el ajuste <strong>sobre el histórico</strong>,
+    no garantizan el futuro. Se necesitan al menos dos semanas con demanda por producto.
+  </p>
+</aside>
+
+@if (productsError()) {
+  <div class="actions">
+    <button type="button" class="secondary" (click)="loadProducts()" [disabled]="loadingProducts()">
+      Reintentar productos
+    </button>
+  </div>
+}
+@if (loadingProducts()) {
+  <p role="status">Cargando productos…</p>
+}
+@if (productsError()) {
+  <p class="error" role="alert">{{ productsError() }}</p>
+}
+
+<form [formGroup]="form" (ngSubmit)="consultar()" class="panel">
+  <fieldset [disabled]="busy()">
+    <legend>Parámetros del pronóstico</legend>
+    <div class="filters">
+      <label for="forecast-product"
+        >Producto (opcional)<select
+          id="forecast-product"
+          formControlName="idProducto"
+        >
+          <option [ngValue]="null">Todos los productos</option>
+          @for (product of products(); track product.idProducto) {
+            <option [ngValue]="product.idProducto">{{ product.nombre }} · {{ product.codigoGtin }}</option>
+          }
+        </select></label
+      >
+      <label for="forecast-horizon"
+        >Horizonte (semanas)<input
+          id="forecast-horizon"
+          type="number"
+          min="1"
+          max="12"
+          formControlName="horizonte"
+          aria-describedby="forecast-help"
+      /></label>
+    </div>
+    <p id="forecast-help" class="muted">Elige entre 1 y 12 semanas a proyectar. Sin producto se analizan todos.</p>
+    <button type="submit">{{ busy() ? 'Calculando…' : 'Generar pronóstico' }}</button>
+  </fieldset>
+</form>
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+@if (busy()) {
+  <p role="status">Calculando el pronóstico con la demanda registrada…</p>
+} @else {
+  @if (consulted() && data(); as response) {
+  <section class="panel" aria-label="Resumen del pronóstico">
+    <h2>Resumen del modelo</h2>
+    <dl class="kpi kpi-resumen">
+      <div>
+        <dt>Periodicidad</dt>
+        <dd>{{ response.periodo }}</dd>
+      </div>
+      <div>
+        <dt>Semanas de historia</dt>
+        <dd>{{ response.semanasHistoricas }}</dd>
+      </div>
+      <div>
+        <dt>Horizonte</dt>
+        <dd>{{ response.horizonte }} semanas</dd>
+      </div>
+      <div>
+        <dt>Productos analizados</dt>
+        <dd>{{ response.productos.length }}</dd>
+      </div>
+      <div>
+        <dt>Generado</dt>
+        <dd>{{ response.fechaGeneracion?.replace('T', ' ') || '—' }}</dd>
+      </div>
+    </dl>
+  </section>
+
+  @if (!response.datosSuficientes) {
+    <aside class="notice" aria-label="Datos insuficientes">
+      <strong>Datos insuficientes</strong>
+      <p>{{ response.mensaje }}</p>
+    </aside>
+  } @else {
+    @if (response.mensaje) {
+      <p class="muted">{{ response.mensaje }}</p>
+    }
+    @for (product of response.productos; track product.idProducto) {
+      @let model = chart(product);
+      <section class="card forecast-card" [attr.aria-label]="'Pronóstico de ' + (product.nombre || 'producto')">
+        <header class="forecast-head">
+          <div>
+            <h2>{{ product.nombre || 'Producto' }}</h2>
+            <p class="muted">
+              GTIN {{ product.codigoGtin || '—' }} · {{ product.categoria || 'Sin categoría' }} ·
+              {{ product.unidadMedida || 'Unidad' }}
+            </p>
+          </div>
+          <span [class]="tendenciaClass(product.tendencia)">Tendencia {{ tendenciaLabel(product.tendencia) }}</span>
+        </header>
+
+        <dl class="kpi">
+          <div>
+            <dt>Demanda promedio/semana</dt>
+            <dd>{{ product.demandaPromedio ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt>Pendiente (b)</dt>
+            <dd>{{ product.pendiente ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt>MAE</dt>
+            <dd>{{ product.mae ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt>RMSE</dt>
+            <dd>{{ product.rmse ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt>R²</dt>
+            <dd>{{ product.r2 ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt>Semanas con demanda</dt>
+            <dd>{{ product.semanasConDemanda ?? '—' }}</dd>
+          </div>
+        </dl>
+
+        <svg
+          class="chart"
+          viewBox="0 0 720 220"
+          role="img"
+          [attr.aria-label]="'Demanda histórica y proyectada de ' + (product.nombre || 'producto')"
+        >
+          <line class="grid" x1="48" y1="18" x2="702" y2="18" />
+          <line class="grid" x1="48" y1="103" x2="702" y2="103" />
+          <line class="grid" x1="48" y1="188" x2="702" y2="188" />
+          <text class="axis" x="44" y="22" text-anchor="end">{{ model.maxValor }}</text>
+          <text class="axis" x="44" y="192" text-anchor="end">0</text>
+          <line class="limit" [attr.x1]="model.limiteX" y1="10" [attr.x2]="model.limiteX" y2="192" />
+          @if (model.historico) {
+            <polyline class="linea-historico" [attr.points]="model.historico" />
+          }
+          @if (model.proyeccion) {
+            <polyline class="linea-proyeccion" [attr.points]="model.proyeccion" />
+          }
+          @for (point of model.puntos; track $index) {
+            <circle [class.punto-proyectado]="point.proyectado" [attr.cx]="point.x" [attr.cy]="point.y" r="2.6" />
+          }
+          @for (label of model.etiquetas; track $index) {
+            <text class="axis" [attr.x]="label.x" y="208" text-anchor="middle">{{ label.text }}</text>
+          }
+        </svg>
+        <p class="legend muted">
+          <span class="legend-swatch historico"></span> Histórico
+          <span class="legend-swatch proyeccion"></span> Proyección · la línea vertical separa ambos tramos.
+        </p>
+
+        <div class="table-scroll" tabindex="0" role="region" [attr.aria-label]="'Serie de demanda de ' + (product.nombre || 'producto')">
+          <table>
+            <caption>
+              Demanda semanal histórica y proyectada
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Periodo</th>
+                <th scope="col">Inicio de semana</th>
+                <th scope="col">Demanda</th>
+                <th scope="col">Tipo</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (point of product.historico; track $index) {
+                <tr>
+                  <td>{{ point.etiqueta }}</td>
+                  <td>{{ point.fechaInicio || '—' }}</td>
+                  <td>{{ point.valor ?? 0 }}</td>
+                  <td><span class="badge">Histórico</span></td>
+                </tr>
+              }
+              @for (point of product.proyeccion; track $index) {
+                <tr>
+                  <td>{{ point.etiqueta }}</td>
+                  <td>{{ point.fechaInicio || '—' }}</td>
+                  <td>{{ point.valor ?? 0 }}</td>
+                  <td><span class="badge badge-warning">Proyección</span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+    <section aria-label="Exportación del pronóstico" class="actions">
+      <p class="muted">El CSV contiene las {{ response.horizonte }} semanas proyectadas por producto.</p>
+      <button type="button" class="secondary" [disabled]="busy() || !response.productos.length" (click)="exportCsv()">
+        Exportar proyección CSV
+      </button>
+    </section>
+  }
+  } @else if (!error()) {
+    <p class="muted">Elige los parámetros y pulsa Generar pronóstico para comenzar.</p>
+  }
+}

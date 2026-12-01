@@ -1,0 +1,88 @@
+<h1>Mis tareas de picking</h1>
+    <p>
+      Revisa el producto y su ubicación. Confirma manualmente la cantidad recolectada; el servidor
+      valida el GTIN asociado a la tarea y registra el avance. No se requiere cámara.
+    </p>
+    <div class="actions">
+      <button type="button" (click)="load()" [disabled]="loading() || busy()">Actualizar tareas</button>
+    </div>
+    @if (error()) {
+      <p role="alert" class="error">{{ error() }}</p>
+    }
+    @if (message()) {
+      <p role="status">{{ message() }}</p>
+    }
+    @if (loading()) {
+      <p role="status">Cargando tareas…</p>
+    } @else {
+      @for (task of tasks(); track task.idLista) {
+        <section class="panel">
+          <h2>{{ task.numeroOrden }} · {{ task.nombreProducto }}</h2>
+          <p>GTIN {{ task.codigoGtin }} · {{ task.estado }}</p>
+          <p>
+            Solicitado: {{ task.cantidadSolicitada }} · Recolectado: {{ task.cantidadRecolectada }}
+          </p>
+          <p>
+            Pasillo {{ task.ubicacionPasillo || 'No informado' }} / Estante
+            {{ task.ubicacionEstante || 'No informado' }} / Nivel
+            {{ task.ubicacionNivel || 'No informado' }}
+          </p>
+          @if (task.estado !== 'Recolectado') {
+            <div class="actions">
+              <button [disabled]="busy()" (click)="select(task, 'finish')">
+                Confirmar recolección</button
+              ><button [disabled]="busy()" (click)="select(task, 'incidence')">
+                Registrar incidencia
+              </button>
+            </div>
+          }
+        </section>
+      } @empty {
+        <p>No tienes tareas asignadas.</p>
+      }
+    }
+    @if (selected(); as task) {
+      <section class="panel" aria-labelledby="task-action">
+        <h2 id="task-action">
+          {{ mode() === 'finish' ? 'Confirmar recolección' : 'Registrar incidencia' }} ·
+          {{ task.nombreProducto }}
+        </h2>
+        @if (mode() === 'finish') {
+          <p>
+            ¿Confirmas que recolectaste las {{ task.cantidadSolicitada }} unidades de
+            {{ task.nombreProducto }} para {{ task.numeroOrden }}?
+          </p>
+          <p>El producto debe corresponder al GTIN {{ task.codigoGtin }}. Si hay faltantes o daños, cancela y registra una incidencia.</p>
+          <p>Registrado por el servidor: {{ task.cantidadRecolectada }} de {{ task.cantidadSolicitada }}.</p>
+          @if (scanNeedsRefresh()) { <p role="alert">Actualiza las tareas antes de volver a confirmar.</p> }
+          <div class="actions">
+          @if (!busy() && !scanNeedsRefresh() && task.cantidadRecolectada < task.cantidadSolicitada) {
+            <button type="button" (click)="confirmCollection()">
+              {{ busy() ? 'Registrando…' : 'Confirmar ' + (task.cantidadSolicitada - task.cantidadRecolectada) + ' unidades recolectadas' }}
+            </button>
+          }
+            <button type="button" [disabled]="busy() || scanNeedsRefresh() || task.cantidadRecolectada !== task.cantidadSolicitada" (click)="finish()">
+              {{ busy() ? 'Guardando…' : 'Finalizar tarea' }}
+            </button>
+            <button type="button" class="secondary" [disabled]="busy()" (click)="selected.set(null)">Cancelar</button>
+          </div>
+        } @else {
+          <form [formGroup]="form" (ngSubmit)="incidence()">
+            <fieldset [disabled]="busy()">
+              <legend>Detalle de incidencia</legend>
+              <div class="grid">
+                <label>Tipo de incidencia<input formControlName="tipoIncidenciaGeneral" /></label
+                ><label>Descripción<textarea formControlName="descripcion"></textarea></label
+                ><label>Observaciones<textarea formControlName="observaciones"></textarea></label>
+              </div>
+              <div class="actions">
+                <button type="submit">Guardar incidencia</button>
+                <button type="button" class="secondary" [disabled]="busy()" (click)="selected.set(null)">Cancelar</button>
+              </div>
+            </fieldset>
+          </form>
+        }
+      </section>
+    }
+
+

@@ -1,0 +1,618 @@
+[
+  {
+    "java": "AsignacionCamionRequestDTO",
+    "file": "src/app/features/operaciones/asignar-camion/api.models.ts",
+    "fields": [
+      "idCamion",
+      "turno",
+      "ruta",
+      "observaciones",
+      "ordenesIds"
+    ]
+  },
+  {
+    "java": "AsignacionCamionResponseDTO",
+    "file": "src/app/features/operaciones/asignar-camion/api.models.ts",
+    "fields": [
+      "idAsignacionCamion",
+      "idCamion",
+      "placaCamion",
+      "idEncargado",
+      "nombreEncargado",
+      "fechaAsignacion",
+      "turno",
+      "ruta",
+      "estado",
+      "observaciones",
+      "ordenesAsignadas"
+    ]
+  },
+  {
+    "java": "AsignacionPickingRequestDTO",
+    "file": "src/app/features/operaciones/asignar-picking/api.models.ts",
+    "fields": [
+      "idOperarioPicking"
+    ]
+  },
+  {
+    "java": "AsignacionPickingResponseDTO",
+    "file": "src/app/features/operaciones/asignar-picking/api.models.ts",
+    "fields": [
+      "idAsignacion",
+      "idOrden",
+      "numeroOrden",
+      "idOperarioPicking",
+      "nombreOperarioPicking",
+      "idEncargado",
+      "nombreEncargado",
+      "fechaAsignacion",
+      "fechaFinalizacion",
+      "estado",
+      "items"
+    ]
+  },
+  {
+    "java": "AuthRequestDTO",
+    "file": "src/app/core/auth/api.models.ts",
+    "fields": [
+      "username",
+      "password"
+    ]
+  },
+  {
+    "java": "AuthResponseDTO",
+    "file": "src/app/core/auth/api.models.ts",
+    "fields": [
+      "token",
+      "username",
+      "rol"
+    ]
+  },
+  {
+    "java": "BultoConsolidadoRequestDTO",
+    "file": "src/app/features/operaciones/consolidar-pedido/api.models.ts",
+    "fields": [
+      "pesoTotal",
+      "observaciones"
+    ]
+  },
+  {
+    "java": "BultoConsolidadoResponseDTO",
+    "file": "src/app/features/operaciones/consolidar-pedido/api.models.ts",
+    "fields": [
+      "idBulto",
+      "idOrden",
+      "numeroOrden",
+      "codigoBulto",
+      "codigoBarrasBase64",
+      "cantidadTotalProductos",
+      "pesoTotal",
+      "idOperarioConsolidacion",
+      "nombreOperarioConsolidacion",
+      "fechaConsolidacion",
+      "estado",
+      "observaciones"
+    ]
+  },
+  {
+    "java": "CamionRequestDTO",
+    "file": "src/app/features/catalogos/api.models.ts",
+    "fields": [
+      "placa",
+      "marca",
+      "modelo",
+      "capacidadMaximaKg",
+      "capacidadMaximaBultos",
+      "idConductor"
+    ]
+  },
+  {
+    "java": "CamionResponseDTO",
+    "file": "src/app/features/catalogos/api.models.ts",
+    "fields": [
+      "idCamion",
+      "placa",
+      "marca",
+      "modelo",
+      "capacidadMaximaKg",
+      "capacidadMaximaBultos",
+      "idConductor",
+      "nombreConductor",
+      "estado",
+      "fechaRegistro"
+    ]
+  },
+  {
+    "java": "ClienteDTO",
+    "file": "src/app/features/catalogos/api.models.ts",
+    "fields": [
+      "idCliente",
+      "ruc",
+      "nombre",
+      "apellido",
+      "dni",
+      "razonSocial",
+      "distrito",
+      "direccion",
+      "referencia",
+      "telefono",
+      "estado"
+    ]
+  },
+  {
+    "java": "ClienteResponseDTO",
+    "file": "src/app/features/catalogos/api.models.ts",
+    "fields": [
+      "idCliente",
+      "ruc",
+      "nombre",
+      "apellido",
+      "dni",
+      "razonSocial",
+      "distrito",
+      "direccion",
+      "telefono",
+      "estado",
+      "fechaRegistro",
+      "referencia"
+    ]
+  },
+  {
+    "java": "DetalleIncidenciaRequestDTO",
+    "file": "src/app/features/operaciones/ejecutar-picking/api.models.ts",
+    "fields": [
+      "idProducto",
+      "tipoIncidencia",
+      "descripcionDetalle"
+    ]
+  },
+  {
+    "java": "DetalleIncidenciaResponseDTO",
+    "file": "src/app/features/operaciones/ejecutar-picking/api.models.ts",
+    "fields": [
+      "idDetalleIncidencia",
+      "idIncidencia",
+      "idProducto",
+      "nombreProducto",
+      "tipoIncidencia",
+      "descripcionDetalle"
+    ]
+  },
+  {
+    "java": "DetalleOrdenRequestDTO",
+    "file": "src/app/features/operaciones/registrar-pedido/api.models.ts",
+    "fields": [
+      "producto",
+      "idProducto",
+      "cantidad"
+    ]
+  },
+  {
+    "java": "DetalleOrdenResponseDTO",
+    "file": "src/app/features/operaciones/registrar-pedido/api.models.ts",
+    "fields": [
+      "idDetalle",
+      "idProducto",
+      "nombreProducto",
+      "codigoGtin",
+      "cantidadSolicitada",
+      "precioUnitario",
+      "subtotal"
+    ]
+  },
+  {
+    "java": "EntregaConfirmacionRequestDTO",
+    "file": "src/app/features/operaciones/confirmar-entrega/api.models.ts",
+    "fields": [
+      "tipo",
+      "dniReceptor",
+      "nombreReceptor",
+      "ubicacionGps",
+      "motivoNoEntrega",
+      "descripcionNoEntrega",
+      "firmaDigital"
+    ]
+  },
+  {
+    "java": "EntregaResponseDTO",
+    "file": "src/app/features/operaciones/confirmar-entrega/api.models.ts",
+    "fields": [
+      "idEntrega",
+      "idOrden",
+      "numeroOrden",
+      "idRuta",
+      "idRepartidor",
+      "nombreRepartidor",
+      "tipo",
+      "dniReceptor",
+      "nombreReceptor",
+      "fechaEntrega",
+      "ubicacionGps",
+      "motivoNoEntrega",
+      "descripcionNoEntrega",
+      "firmaDigital",
+      "estado"
+    ]
+  },
+  {
+    "java": "GuiaRemisionResponseDTO",
+    "file": "src/app/features/operaciones/despachar-pedido/api.models.ts",
+    "fields": [
+      "idGrr",
+      "idOrden",
+      "numeroOrden",
+      "numeroGrr",
+      "codigoUnicoVerificacion",
+      "fechaEmision",
+      "horaEmision",
+      "idCamion",
+      "placaCamion",
+      "nombreConductor",
+      "dniConductor",
+      "puntoPartida",
+      "puntoLlegada",
+      "montoTotal",
+      "estado",
+      "rutaPdf"
+    ]
+  },
+  {
+    "java": "IncidenciaRequestDTO",
+    "file": "src/app/features/operaciones/ejecutar-picking/api.models.ts",
+    "fields": [
+      "idOrden",
+      "etapa",
+      "tipoIncidenciaGeneral",
+      "descripcion",
+      "observaciones",
+      "detalles"
+    ]
+  },
+  {
+    "java": "IncidenciaResponseDTO",
+    "file": "src/app/features/operaciones/ejecutar-picking/api.models.ts",
+    "fields": [
+      "idIncidencia",
+      "idOrden",
+      "numeroOrden",
+      "idUsuarioReporta",
+      "nombreUsuarioReporta",
+      "etapa",
+      "tipoIncidenciaGeneral",
+      "descripcion",
+      "fechaRegistro",
+      "estado",
+      "idUsuarioResuelve",
+      "nombreUsuarioResuelve",
+      "fechaResolucion",
+      "observaciones",
+      "detalles"
+    ]
+  },
+  {
+    "java": "ListaRecoleccionResponseDTO",
+    "file": "src/app/features/operaciones/ejecutar-picking/api.models.ts",
+    "fields": [
+      "idLista",
+      "idAsignacion",
+      "idOrden",
+      "numeroOrden",
+      "idProducto",
+      "nombreProducto",
+      "codigoGtin",
+      "cantidadSolicitada",
+      "cantidadRecolectada",
+      "ubicacionPasillo",
+      "ubicacionEstante",
+      "ubicacionNivel",
+      "estado",
+      "fechaInicio",
+      "fechaFin"
+    ]
+  },
+  {
+    "java": "LogAuditoriaResponseDTO",
+    "file": "src/app/features/auditoria/api.models.ts",
+    "fields": [
+      "idLog",
+      "idUsuario",
+      "accion",
+      "entidadAfectada",
+      "idEntidad",
+      "estadoAnterior",
+      "estadoNuevo",
+      "fechaHora",
+      "direccionIp",
+      "dispositivo",
+      "observaciones"
+    ]
+  },
+  {
+    "java": "OrdenRequestDTO",
+    "file": "src/app/features/operaciones/registrar-pedido/api.models.ts",
+    "fields": [
+      "idCliente",
+      "idUsuarioVentas",
+      "prioridad",
+      "observaciones",
+      "detalles"
+    ]
+  },
+  {
+    "java": "OrdenResponseDTO",
+    "file": "src/app/features/operaciones/registrar-pedido/api.models.ts",
+    "fields": [
+      "idOrden",
+      "numeroOrden",
+      "idCliente",
+      "razonSocialCliente",
+      "nombreCliente",
+      "idUsuarioVentas",
+      "nombreUsuarioVentas",
+      "montoTotal",
+      "estado",
+      "prioridad",
+      "observaciones",
+      "fechaOrden",
+      "fechaConfirmacion",
+      "fechaEntregaEstimada",
+      "fechaEntregaReal",
+      "detalles"
+    ]
+  },
+  {
+    "java": "ProductoDTO",
+    "file": "src/app/features/catalogos/api.models.ts",
+    "fields": [
+      "idProducto",
+      "codigoGtin",
+      "nombre",
+      "descripcion",
+      "categoria",
+      "unidadMedida",
+      "peso",
+      "precio",
+      "stockMinimo",
+      "estado",
+      "stockDisponible",
+      "ubicacionPasillo",
+      "ubicacionEstante",
+      "ubicacionNivel"
+    ]
+  },
+  {
+    "java": "ProductoResponseDTO",
+    "file": "src/app/features/catalogos/api.models.ts",
+    "fields": [
+      "idProducto",
+      "codigoGtin",
+      "nombre",
+      "descripcion",
+      "categoria",
+      "unidadMedida",
+      "precio",
+      "stockMinimo",
+      "estado",
+      "stockDisponible",
+      "stockReservado",
+      "stockFisico",
+      "ubicacionPasillo",
+      "ubicacionEstante",
+      "ubicacionNivel",
+      "estadoStock",
+      "peso"
+    ]
+  },
+  {
+    "java": "ReporteProductividadResponseDTO",
+    "file": "src/app/features/reportes/api.models.ts",
+    "fields": [
+      "idReporte",
+      "idOperario",
+      "nombreOperario",
+      "fechaInicio",
+      "fechaFin",
+      "pedidosCompletados",
+      "tiempoPromedioPorPedido",
+      "incidenciasRegistradas",
+      "productosRecolectados",
+      "fechaGeneracion",
+      "idUsuarioGenera",
+      "formato"
+    ]
+  },
+  {
+    "java": "UsuarioRequestDTO",
+    "file": "src/app/features/catalogos/api.models.ts",
+    "fields": [
+      "nombre",
+      "apellido",
+      "dni",
+      "email",
+      "username",
+      "password",
+      "rol"
+    ]
+  },
+  {
+    "java": "UsuarioResponseDTO",
+    "file": "src/app/features/catalogos/api.models.ts",
+    "fields": [
+      "idUsuario",
+      "nombre",
+      "apellido",
+      "dni",
+      "email",
+      "username",
+      "rol",
+      "estado",
+      "creadoPorId",
+      "fechaCreacion",
+      "ultimoAcceso"
+    ]
+  },
+  {
+    "java": "PickingScanRequestDTO",
+    "file": "src/app/features/operaciones/ejecutar-picking/api.models.ts",
+    "fields": [
+      "codigo",
+      "cantidad",
+      "cantidadEsperada"
+    ]
+  },
+  {
+    "java": "ResolucionIncidenciaRequestDTO",
+    "file": "src/app/features/operaciones/ejecutar-picking/api.models.ts",
+    "fields": [
+      "observaciones"
+    ]
+  },
+  {
+    "java": "ConsolidacionScanRequestDTO",
+    "file": "src/app/features/operaciones/consolidar-pedido/api.models.ts",
+    "fields": [
+      "codigo",
+      "cantidad",
+      "cantidadEsperada"
+    ]
+  },
+  {
+    "java": "VerificacionProductoResponseDTO",
+    "file": "src/app/features/operaciones/consolidar-pedido/api.models.ts",
+    "fields": [
+      "idProducto",
+      "nombreProducto",
+      "codigoGtin",
+      "cantidadSolicitada",
+      "cantidadVerificada"
+    ]
+  },
+  {
+    "java": "CargaBultoRequestDTO",
+    "file": "src/app/features/operaciones/despachar-pedido/api.models.ts",
+    "fields": [
+      "codigoBulto"
+    ]
+  },
+  {
+    "java": "CargaBultoResponseDTO",
+    "file": "src/app/features/operaciones/despachar-pedido/api.models.ts",
+    "fields": [
+      "idBulto",
+      "idOrden",
+      "numeroOrden",
+      "codigoBulto",
+      "idCamion",
+      "cargado",
+      "fechaCarga"
+    ]
+  },
+  {
+    "java": "UsuarioUpdateDTO",
+    "file": "src/app/features/catalogos/api.models.ts",
+    "fields": [
+      "nombre",
+      "apellido",
+      "dni",
+      "email",
+      "rol"
+    ]
+  },
+  {
+    "java": "NotificacionResponseDTO",
+    "file": "src/app/core/notificaciones/api.models.ts",
+    "fields": [
+      "clave",
+      "mensaje",
+      "ruta",
+      "cantidad"
+    ]
+  },
+  {
+    "java": "PlanRepartoRequestDTO",
+    "file": "src/app/features/reparto/planificar-ruta/api.models.ts",
+    "fields": [
+      "idCamion",
+      "fechaRuta",
+      "ordenesIds"
+    ]
+  },
+  {
+    "java": "ParadaRepartoResponseDTO",
+    "file": "src/app/features/reparto/planificar-ruta/api.models.ts",
+    "fields": [
+      "idOrden",
+      "idRuta",
+      "secuencia",
+      "fechaRuta",
+      "idCamion",
+      "placa",
+      "numeroOrden",
+      "cliente",
+      "direccion",
+      "estado"
+    ]
+  },
+  {
+    "java": "PedidoRutaResponseDTO",
+    "file": "src/app/features/reparto/planificar-ruta/api.models.ts",
+    "fields": [
+      "idOrden",
+      "numeroOrden",
+      "cliente",
+      "direccion",
+      "estado"
+    ]
+  },
+  {
+    "java": "PaginaClienteResponseDTO",
+    "file": "src/app/features/catalogos/api.models.ts",
+    "fields": [
+      "contenido",
+      "numeroPagina",
+      "tamanoPagina",
+      "totalRegistros",
+      "totalPaginas"
+    ]
+  },
+  {
+    "java": "PaginaProductoResponseDTO",
+    "file": "src/app/features/catalogos/api.models.ts",
+    "fields": [
+      "contenido",
+      "numeroPagina",
+      "tamanoPagina",
+      "totalRegistros",
+      "totalPaginas"
+    ]
+  },
+  {
+    "java": "PaginaUsuarioResponseDTO",
+    "file": "src/app/features/catalogos/api.models.ts",
+    "fields": [
+      "contenido",
+      "numeroPagina",
+      "tamanoPagina",
+      "totalRegistros",
+      "totalPaginas"
+    ]
+  },
+  {
+    "java": "PaginaCamionResponseDTO",
+    "file": "src/app/features/catalogos/api.models.ts",
+    "fields": [
+      "contenido",
+      "numeroPagina",
+      "tamanoPagina",
+      "totalRegistros",
+      "totalPaginas"
+    ]
+  },
+  {
+    "java": "RetornoCamionRequestDTO",
+    "file": "src/app/features/catalogos/api.models.ts",
+    "fields": [
+      "observaciones"
+    ]
+  }
+]

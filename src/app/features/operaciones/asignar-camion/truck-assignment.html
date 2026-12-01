@@ -1,0 +1,66 @@
+<h1>Asignar camión</h1>
+    <p>Selecciona pedidos listos para despacho y el vehículo que los transportará.</p>
+    <p class="notice">
+      El sistema comprobará el peso medido y la cantidad de bultos, incluyendo los pedidos ya
+      asignados que aún no salen. Verifica también la carga física antes de confirmar.
+    </p>
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+    @if (message()) {
+      <p role="status">{{ message() }}</p>
+    }
+    @if (loading()) {
+      <p role="status">Cargando órdenes y flota…</p>
+    }
+    <div class="actions">
+      <button type="button" class="secondary" (click)="load()" [disabled]="loading() || busy()">Actualizar</button>
+    </div>
+    <form [formGroup]="form" (ngSubmit)="review()" class="panel">
+      <fieldset [disabled]="loading() || busy()">
+        <legend>Datos del transporte</legend>
+        <div class="grid">
+          <label
+            >Camión<select formControlName="idCamion">
+              <option [ngValue]="0">Selecciona un camión</option>
+              @for (truck of trucks(); track truck.idCamion) {
+                <option [ngValue]="truck.idCamion">
+                  {{ truck.placa }} · {{ truck.nombreConductor ?? 'Sin conductor' }} ·
+                  {{ truck.capacidadMaximaKg ?? 'Sin capacidad informada' }} kg
+                </option>
+              }
+            </select></label
+          ><label>Turno<input formControlName="turno" /></label
+          ><label>Ruta<input formControlName="ruta" /></label
+          ><label>Observaciones<textarea formControlName="observaciones"></textarea></label>
+        </div>
+        <h2>Pedidos listos para despacho</h2>
+        @for (order of orders(); track order.idOrden) {
+          <label
+            ><input
+              type="checkbox"
+              [checked]="selected().includes(order.idOrden)"
+              (change)="toggle(order.idOrden)"
+            />{{ order.numeroOrden }} · {{ order.razonSocialCliente || order.nombreCliente }}</label
+          >
+        } @empty {
+          <p>No hay órdenes pendientes.</p>
+        }
+        <div class="actions">
+          <button type="submit">Revisar asignación</button>
+        </div>
+      </fieldset>
+    </form>
+    @if (reviewing()) {
+      <section class="panel">
+        <h2>Confirmar carga</h2>
+        <p>{{ selected().length }} pedidos → {{ truckLabel() }}</p>
+        <p>Confirma después de comprobar la carga física y las capacidades del vehículo.</p>
+        <div class="actions">
+          <button type="button" [disabled]="busy()" (click)="save()">
+            {{ busy() ? 'Asignando…' : 'Confirmar asignación' }}
+          </button>
+          <button type="button" class="secondary" [disabled]="busy()" (click)="reviewing.set(false)">Cancelar</button>
+        </div>
+      </section>
+    }

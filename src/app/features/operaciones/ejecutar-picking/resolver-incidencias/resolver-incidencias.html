@@ -1,0 +1,21 @@
+<h1>Resolver incidencias de picking</h1>
+<p>Documenta la corrección realizada físicamente. Resolver una incidencia no completa cantidades ni ajusta inventario.</p>
+<div class="actions"><button type="button" class="secondary" [disabled]="busy()" (click)="load()">Actualizar incidencias</button></div>
+@if (busy()) { <p role="status">Procesando…</p> }
+@if (error()) { <p role="alert" class="error">{{ error() }}</p> }
+@if (message()) { <p role="status">{{ message() }}</p> }
+@for (row of rows(); track row.idIncidencia) {
+ <section class="panel"><h2>{{ row.numeroOrden }} · {{ row.tipoIncidenciaGeneral }}</h2><p>{{ row.descripcion }}</p><p>Registrada por {{ row.nombreUsuarioReporta }} · {{ row.fechaRegistro }}</p>
+ @for (detail of row.detalles ?? []; track detail.idDetalleIncidencia) { <p>{{ detail.nombreProducto }} · {{ detail.descripcionDetalle }}</p> }
+ <div class="actions"><button type="button" [disabled]="busy()" (click)="select(row)">Documentar solución</button></div></section>
+} @empty { @if (!busy() && !error()) { <p>No hay incidencias de picking pendientes.</p> } }
+@if (selected(); as row) {
+ <section class="panel"><h2>Solución de incidencia {{ row.idIncidencia }}</h2>
+ <form [formGroup]="form" (ngSubmit)="review()"><fieldset [disabled]="busy()"><label>Solución aplicada<textarea formControlName="observaciones" maxlength="255" rows="4"></textarea></label><div class="actions"><button type="submit">Revisar solución</button></div></fieldset></form>
+ @if (reviewing()) { <p>{{ form.controls.observaciones.value }}</p><p>Se registrará tu identidad y la fecha de resolución. El operario aún deberá completar y validar las cantidades.</p> }
+ <div class="actions">
+  @if (reviewing()) { <button type="button" [disabled]="busy()" (click)="confirm()">Confirmar resolución</button> }
+  <button type="button" class="secondary" [disabled]="busy()" (click)="selected.set(null)">Cancelar</button>
+ </div>
+ </section>
+}

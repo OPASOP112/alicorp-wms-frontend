@@ -1,0 +1,138 @@
+<h1>Consolidación</h1>
+    <p>
+      Revisa físicamente los productos y confirma el producto y la cantidad desde el sistema.
+      La confirmación queda registrada por el servidor y no requiere cámara.
+    </p>
+    @if (error()) {
+      <p role="alert" class="error">{{ error() }}</p>
+    }
+    @if (message()) {
+      <p role="status">{{ message() }}</p>
+    }
+    @if (loading()) {
+      <p role="status">Cargando órdenes…</p>
+    }
+    <div class="actions">
+      <button type="button" (click)="load()" [disabled]="busy() || loading()">Actualizar órdenes</button>
+    </div>
+    @for (order of orders(); track order.idOrden) {
+      <section class="panel">
+        <h2>{{ order.numeroOrden }}</h2>
+        <p>{{ order.razonSocialCliente || order.nombreCliente }} · {{ order.estado }}</p>
+        <ul>
+          @for (line of order.detalles; track line.idDetalle) {
+            <li>
+              {{ line.nombreProducto }} · {{ line.cantidadSolicitada }} unidades ·
+              {{ line.codigoGtin }}
+            </li>
+          }
+        </ul>
+        <button [disabled]="busy()" (click)="select(order)">Preparar bulto</button>
+      </section>
+    } @empty {
+      <p>No hay órdenes pendientes de consolidación.</p>
+    }
+    @if (selected(); as order) {
+      <section class="panel">
+        <h2>Verificación persistida del pedido {{ order.numeroOrden }}</h2>
+        <div class="actions">
+          <button type="button" class="secondary" [disabled]="busy()" (click)="refreshVerification()">Actualizar verificación</button>
+        </div>
+        <ul class="verification-list">
+          @for (row of verification(); track row.idProducto) {
+            <li>{{ row.nombreProducto }} · GTIN {{ row.codigoGtin }} · Confirmadas {{ row.cantidadVerificada }} / {{ row.cantidadSolicitada }}</li>
+          }
+        </ul>
+        @if (verificationReady() && !busy() && !fullyVerified()) {
+          <section class="manual-confirmation" aria-labelledby="manual-verification-title">
+            <h3 id="manual-verification-title">Registrar verificación manual</h3>
+            <p>Selecciona el producto que revisaste e indica cuántas unidades confirmas.</p>
+            <div class="manual-confirmation-controls">
+              <label>Producto
+                <select [formControl]="scanProductId">
+                  <option [ngValue]="0">Selecciona un producto pendiente</option>
+                  @for (row of verification(); track row.idProducto) {
+                    @if (row.cantidadVerificada < row.cantidadSolicitada) {
+                      <option [ngValue]="row.idProducto">{{ row.nombreProducto }} · {{ row.codigoGtin }} · Pendientes {{ row.cantidadSolicitada - row.cantidadVerificada }}</option>
+                    }
+                  }
+                </select>
+              </label>
+              <label>Unidades confirmadas
+                <input type="number" min="1" step="1" [max]="remainingForSelected()" [formControl]="scanQuantity" />
+              </label>
+              @if (selectedVerification(); as row) {
+                <p class="manual-confirmation-hint">Pendientes de {{ row.nombreProducto }}: {{ remainingForSelected() }}.</p>
+              }
+            </div>
+            <div class="actions">
+              <button type="button" [disabled]="busy() || !verificationReady() || scanProductId.invalid || scanQuantity.invalid" (click)="confirmVerification()">
+                {{ busy() ? 'Registrando…' : 'Confirmar cantidad' }}
+              </button>
+            </div>
+          </section>
+        }
+        @if (fullyVerified()) { <p role="status">Todos los productos y cantidades están verificados.</p> }
+      </section>
+      <form class="panel" [formGroup]="form" (ngSubmit)="save()">
+        <fieldset [disabled]="busy()">
+          <legend>Empaquetar {{ order.numeroOrden }}</legend>
+          <label
+            >Peso total medido (kg)<input
+              type="number"
+              min="0.001"
+              step="any"
+              formControlName="pesoTotal" /></label
+          ><label>Observaciones<textarea formControlName="observaciones"></textarea></label
+          ><label
+            ><input type="checkbox" formControlName="checked" /> He revisado el contenido y confirmo
+            el empaquetado completo.</label
+          >
+          <p>La orden pasará a lista para despacho al guardarse.</p>
+          <div class="actions">
+            <button type="submit" [disabled]="!fullyVerified()">{{ busy() ? 'Guardando…' : 'Confirmar empaquetado' }}</button>
+            <button type="button" class="secondary" (click)="selected.set(null)">Cancelar</button>
+          </div>
+        </fieldset>
+      </form>
+    }
+    <section class="panel">
+      <h2>Recuperar etiquetas existentes</h2>
+      <div class="toolbar">
+        <label>ID del pedido <input #labelOrder type="number" min="1" step="1" /></label>
+        <div class="actions">
+          <button type="button" [disabled]="busy()" (click)="recoverLabels(+labelOrder.value)">Consultar bultos</button>
+        </div>
+      </div>
+      @if (recoveredLabels().length) {
+        <div class="actions">
+          @for (label of recoveredLabels(); track label.idBulto) {
+            <button type="button" class="secondary" (click)="result.set(label)">Ver etiqueta {{ label.codigoBulto }}</button>
+          }
+        </div>
+      }
+    </section>
+    @if (result(); as package) {
+      <section class="panel wms-print-label" aria-live="polite">
+        <h2>Bulto registrado: {{ package.codigoBulto }}</h2>
+        <p>
+          Orden {{ package.numeroOrden }} · {{ package.cantidadTotalProductos }} unidades ·
+          {{ package.pesoTotal }} kg
+        </p>
+        @if (package.codigoBarrasBase64) {
+          <img #labelImage
+            class="package-barcode"
+            [src]="'data:image/png;base64,' + package.codigoBarrasBase64"
+            [alt]="'Código de barras del bulto ' + package.codigoBulto"
+            width="700"
+            height="171"
+          />
+        }
+        <div class="actions wms-no-print">
+          <button type="button" [disabled]="!package.codigoBarrasBase64 || printing()" (click)="printLabel()">Imprimir etiqueta</button>
+        </div>
+        <p class="wms-no-print">Selecciona la impresora y revisa la escala en el diálogo del navegador.</p>
+      </section>
+    }
+
+

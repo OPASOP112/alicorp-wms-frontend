@@ -1,0 +1,23 @@
+@if(loadError()){<p class="error" role="alert">{{loadError()}}</p>}
+<header><p class="eyebrow">Trazabilidad</p><h1>Historial de auditoría</h1><p>Consulta quién realizó cada operación y los cambios registrados por el servidor.</p></header>
+<form [formGroup]="form" (ngSubmit)="apply()" class="panel"><fieldset [disabled]="busy()"><legend>Filtrar registros recibidos</legend><div class="filters">
+<label for="audit-search">Acción, entidad o ID<input id="audit-search" type="search" formControlName="search" /></label>
+<label for="audit-from">Desde<input id="audit-from" type="date" formControlName="desde" /></label>
+<label for="audit-to">Hasta<input id="audit-to" type="date" formControlName="hasta" /></label>
+</div><div class="actions"><button type="submit">Aplicar filtros</button><button class="secondary" type="button" (click)="reset()">Limpiar</button><button class="secondary" type="button" (click)="load()">Actualizar registros</button></div>
+<p class="muted">Los filtros se aplican a los registros descargados. Las fechas se muestran tal como las registra el servidor. La exportación no está disponible.</p></fieldset></form>
+@if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+@if (busy()) { <p role="status">Cargando auditoría…</p> }
+@else if (!error() && !loadError()) { <section class="panel"><h2>Eventos registrados</h2><p role="status">{{ filtered().length }} coincidencias de {{ rows().length }} registros.</p>
+@if (!filtered().length) { <p>No hay eventos que coincidan con los filtros.</p> }
+@else { <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla de auditoría"><table><caption>Eventos de auditoría del servidor</caption><thead><tr><th scope="col">Fecha y hora</th><th scope="col">Usuario ID</th><th scope="col">Acción</th><th scope="col">Entidad</th><th scope="col">Cambio de estado</th><th scope="col">Detalle</th></tr></thead><tbody>
+@for (row of visible(); track row.idLog) { <tr><td>{{ row.fechaHora?.replace('T', ' ') || '—' }}</td><td>{{ row.idUsuario ?? '—' }}</td><td>{{ row.accion || '—' }}</td><td>{{ row.entidadAfectada || '—' }} · {{ row.idEntidad ?? '—' }}</td><td>{{ row.estadoAnterior || 'Sin estado previo' }} → {{ row.estadoNuevo || 'Sin estado nuevo' }}</td><td><button type="button" class="secondary" (click)="selected.set(row)" [attr.aria-label]="'Ver detalle del evento ' + row.idLog">Ver detalle</button></td></tr> }
+</tbody></table></div><nav class="actions" aria-label="Páginas de auditoría"><button type="button" class="secondary" [disabled]="page() === 0" (click)="move(-1)">Anterior</button><span>Página {{ page() + 1 }} de {{ pages() }}</span><button type="button" class="secondary" [disabled]="page() + 1 >= pages()" (click)="move(1)">Siguiente</button></nav> }</section> }
+@if (selected(); as event) { <section class="panel detail" aria-labelledby="event-title" aria-live="polite"><h2 id="event-title">Evento {{ event.idLog }}</h2><dl><dt>Acción</dt><dd>{{ event.accion || '—' }}</dd><dt>Dirección IP</dt><dd>{{ event.direccionIp || 'No registrada' }}</dd><dt>Dispositivo</dt><dd>{{ event.dispositivo || 'No registrado' }}</dd><dt>Observaciones</dt><dd>{{ event.observaciones || 'Sin observaciones' }}</dd></dl><button type="button" class="secondary" (click)="selected.set(null)">Cerrar detalle</button></section> }
+
+
+
+<section aria-label="Exportación de auditoría">
+  <p>El CSV contiene los {{ filtered().length }} registros cargados que coinciden con los filtros aplicados, incluyendo todas sus páginas locales.</p>
+  <button type="button" [disabled]="busy() || !!loadError() || !filtered().length" (click)="exportCsv()">Exportar resultado CSV</button>
+</section>

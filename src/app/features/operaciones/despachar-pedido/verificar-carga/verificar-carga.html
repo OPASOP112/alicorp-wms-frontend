@@ -1,0 +1,51 @@
+<h1>Verificar carga por camión</h1>
+<p>Después de cargar físicamente los bultos, selecciónalos para registrar la carga. El servidor impedirá la salida de pedidos con bultos faltantes; no se requiere cámara.</p>
+@if(error()){<p class="error" role="alert">{{ error() }}</p>}
+@if(message()){<p role="status">{{ message() }}</p>}
+@if(busy()){<p role="status">Procesando carga…</p>}
+<form class="toolbar" [formGroup]="form" (ngSubmit)="load()">
+ <fieldset class="load-truck-fields" [disabled]="busy()">
+  <label>Camión
+   <select formControlName="idCamion">
+    <option [ngValue]="0">Selecciona un camión</option>
+    @for(truck of trucks();track truck.idCamion){<option [ngValue]="truck.idCamion">{{ truck.placa }} · {{ truck.estado }}</option>}
+   </select>
+  </label>
+ </fieldset>
+ <div class="actions">
+  <button type="submit" [disabled]="busy() || form.invalid">Consultar manifiesto</button>
+  <button type="button" class="secondary" [disabled]="busy()" (click)="loadTrucks()">Actualizar camiones</button>
+ </div>
+</form>
+@if(ready()){
+ <div class="table-wrap">
+  <table>
+   <caption>Bultos de pedidos asignados pendientes de salida</caption>
+   <thead><tr><th>Pedido</th><th>Bulto</th><th>Carga registrada</th></tr></thead>
+   <tbody>
+    @for(row of rows();track row.idBulto){<tr><td>{{ row.numeroOrden }}</td><td>{{ row.codigoBulto }}</td><td>{{ row.cargado ? 'Cargado' : 'Pendiente' }}</td></tr>}
+    @empty{<tr><td colspan="3">No hay pedidos pendientes de carga/salida para este camión.</td></tr>}
+   </tbody>
+  </table>
+ </div>
+ @if(pendingPackages().length && !busy()){
+  <section class="manual-confirmation" aria-labelledby="manual-load-title">
+   <h2 id="manual-load-title">Registrar bulto cargado</h2>
+   <p>Selecciona el código del bulto que acabas de colocar en el camión.</p>
+   <div class="manual-confirmation-controls">
+    <label>Bulto pendiente
+     <select [value]="selectedPackageId() ?? ''" (change)="selectPackage($event)">
+      @for(pack of pendingPackages();track pack.idBulto){<option [value]="pack.idBulto">{{ pack.numeroOrden }} · {{ pack.codigoBulto }}</option>}
+     </select>
+    </label>
+    <div class="actions">
+     <button type="button" [disabled]="busy() || !selectedPackage()" (click)="confirmLoad()">
+      {{ busy() ? 'Registrando…' : 'Confirmar carga del bulto' }}
+     </button>
+    </div>
+   </div>
+  </section>
+ } @else if(rows().length && !pendingPackages().length){
+  <p role="status">Todos los bultos del manifiesto están registrados como cargados.</p>
+ }
+} @else if(selectedId()!==null && !busy()){<p>Actualiza el manifiesto antes de registrar otra carga.</p>}

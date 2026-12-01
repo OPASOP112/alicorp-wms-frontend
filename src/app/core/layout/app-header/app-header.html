@@ -1,0 +1,48 @@
+<header class="app-header">
+  <a class="skip-link" href="#contenido" (click)="skipToContent($event)">
+    Ir al contenido principal
+  </a>
+
+  <div class="brand">
+    <strong>Alicorp WMS</strong>
+    <span>Sistema de gestión de almacenes</span>
+  </div>
+
+  <div class="session">
+    <div class="identity">
+      <span class="username">{{ username() }}</span>
+      <span class="role">{{ roleLabel() }}</span>
+    </div>
+
+    <div class="session-actions" (keydown.escape)="logoutCancelled.emit()">
+      <button
+        type="button"
+        [disabled]="busy()"
+        [attr.aria-expanded]="logoutOpen()"
+        aria-controls="logout-menu"
+        (click)="logoutToggled.emit()"
+      >
+        {{ busy() ? 'Cerrando sesión…' : 'Cerrar sesión' }}
+      </button>
+      @if (logoutOpen()) {
+        <section id="logout-menu" class="logout-menu" role="group" aria-labelledby="logout-title">
+          <h2 id="logout-title">¿Cerrar la sesión?</h2>
+          <p>Se cerrará el acceso desde este navegador.</p>
+          <div class="logout-actions">
+            <button type="button" [disabled]="busy()" (click)="logoutConfirmed.emit()">
+              {{ busy() ? 'Cerrando…' : 'Confirmar cierre' }}
+            </button>
+            <button
+              type="button"
+              class="secondary"
+              [disabled]="busy()"
+              (click)="logoutCancelled.emit()"
+            >
+              Continuar trabajando
+            </button>
+          </div>
+        </section>
+      }
+    </div>
+  </div>
+</header>

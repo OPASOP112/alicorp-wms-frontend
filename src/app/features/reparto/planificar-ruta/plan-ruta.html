@@ -1,0 +1,23 @@
+<header><h1>Ruta de reparto</h1><p>CU-008 · Secuencia manual de paradas. La entrega parcial permanece bloqueada.</p></header>
+<div class="actions">
+ <button type="button" class="secondary" (click)="load()" [disabled]="loading() || saving()">Actualizar ruta</button>
+</div>
+@if(loading()){<p role="status">Cargando rutas…</p>}
+@if(error()){<p role="alert" class="error">{{error()}}</p>}
+@if(notice()){<p role="status">{{notice()}}</p>}
+@if(manager()){
+ <section class="panel"><h2>Planificar paradas</h2>
+ <p>Selecciona un camión y todos sus pedidos abiertos aún sin ruta. El servidor comprobará la pertenencia de cada pedido. La secuencia guardada conserva su historial.</p>
+ <form [formGroup]="form" (ngSubmit)="save()"><fieldset [disabled]="saving() || loading()"><legend>Camión, fecha y orden de visita</legend>
+ <label for="route-truck">Camión</label><select id="route-truck" formControlName="idCamion"><option [ngValue]="0">Selecciona</option>@for(truck of trucks();track truck.idCamion){<option [ngValue]="truck.idCamion">{{truck.placa}} · {{truck.nombreConductor || 'Sin conductor'}}</option>}</select>
+ <label for="route-date">Fecha de ruta</label><input id="route-date" type="date" formControlName="fechaRuta" required>
+ <fieldset><legend>Pedidos sin ruta planificada</legend>@for(order of candidates();track order.idOrden){<label><input type="checkbox" [checked]="sequence().includes(order.idOrden)" (change)="toggle(order.idOrden,$any($event.target).checked)">{{order.numeroOrden}} · {{order.cliente}} · {{order.estado}}</label>}@empty{<p>No hay pedidos disponibles para planificar.</p>}</fieldset>
+ <ol class="route-sequence">@for(id of sequence();track id;let i=$index){<li><div class="route-stop-row"><span>{{label(id)}}</span><div class="route-stop-actions"><button type="button" class="secondary" (click)="move(i,-1)" [disabled]="i===0" [attr.aria-label]="'Subir parada '+label(id)">Subir</button><button type="button" class="secondary" (click)="move(i,1)" [disabled]="i===sequence().length-1" [attr.aria-label]="'Bajar parada '+label(id)">Bajar</button></div></div></li>}</ol>
+ <div class="actions"><button type="submit" [disabled]="form.invalid || !sequence().length">{{saving()?'Guardando…':'Guardar secuencia'}}</button></div>
+ </fieldset></form></section>
+}
+<section class="panel"><h2>Paradas planificadas</h2><ol>
+ @for(stop of stops();track stop.idOrden){<li><article><h3>Ruta {{stop.idRuta}} · Parada {{stop.secuencia}} · {{stop.numeroOrden}}</h3><p>{{stop.fechaRuta | date:'dd/MM/yyyy'}} · {{stop.placa}} · {{stop.estado}}</p><p>{{stop.cliente}} · {{stop.direccion}}</p>
+ @if(stop.estado==='Despachado'||stop.estado==='En Tránsito'){<a [routerLink]="['/reparto/entregas',stop.idOrden]">Ver pedido y registrar entrega</a>}
+ </article></li>}@empty{<li>No hay paradas planificadas en tu ámbito. Puedes consultar los pedidos de reparto disponibles.</li>}
+ </ol></section>

@@ -1,0 +1,14 @@
+<nav aria-label="Navegación principal">
+  <button type="button" class="mobile-toggle" (click)="expanded.set(!expanded())" [attr.aria-expanded]="expanded()" aria-controls="main-menu">{{expanded() ? 'Cerrar menú' : 'Abrir menú de módulos'}}</button>
+  <div id="main-menu" class="links" [class.expanded]="expanded()">
+    <p class="navigation-title">MI ESPACIO DE TRABAJO</p>
+    <a routerLink="/inicio" (click)="expanded.set(false)" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}" ariaCurrentWhenActive="page">Inicio</a>
+
+    @for (group of groups(); track group.title) {
+      <p class="group-title">{{ group.title }}</p>
+      @for (item of group.items; track item.path) {
+        <a [routerLink]="item.path" (click)="expanded.set(false)" routerLinkActive="active" ariaCurrentWhenActive="page">{{item.label}}</a>
+      }
+    }
+  </div>
+</nav>

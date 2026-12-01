@@ -1,0 +1,45 @@
+@if (allowed()) {
+ <section class="panel" aria-labelledby="delivery-title">
+  <h2 id="delivery-title">Confirmar resultado de entrega</h2>
+  <p>Pedido {{ order().numeroOrden }}. La entrega parcial no está habilitada.</p>
+  @if (message()) { <p role="status">{{message()}}</p> }
+  @if (error()) { <p role="alert" class="error">{{error()}}</p> }
+  @if (uncertain()) {
+   <p>Consulta el estado antes de intentar otra confirmación.</p>
+   <div class="actions">
+    <button type="button" class="secondary" (click)="refreshRequested.emit()">Consultar estado del pedido</button>
+   </div>
+  } @else if (!saved()) {
+  <form [formGroup]="form" (ngSubmit)="review()">
+   <fieldset [disabled]="busy() || reviewing()">
+    <legend>Resultado de la visita</legend>
+    <label>Tipo de entrega<select formControlName="tipo"><option value="Total">Entrega total</option><option value="Rechazada">Entrega rechazada</option></select></label>
+    <label>DNI del receptor (obligatorio en entrega total)<input formControlName="dniReceptor" inputmode="numeric" maxlength="8" /></label>
+    <label>Nombre del receptor (obligatorio en entrega total)<input formControlName="nombreReceptor" maxlength="100" /></label>
+    <label>Motivo de rechazo (obligatorio en entrega rechazada)<input formControlName="motivoNoEntrega" maxlength="50" /></label>
+    <label>Descripción del rechazo<textarea formControlName="descripcionNoEntrega" maxlength="255"></textarea></label>
+    <section aria-labelledby="gps-title">
+     <h3 id="gps-title">Ubicación de esta visita (opcional)</h3>
+     <p>Se solicitará permiso solo al pulsar el botón. Si aceptas, las coordenadas se guardarán con esta entrega y su auditoría. No hay seguimiento continuo.</p>
+     <div class="actions">
+      <button type="button" class="secondary" (click)="captureGps()" [disabled]="locating()">{{locating() ? 'Obteniendo ubicación…' : 'Capturar ubicación GPS'}}</button>
+     </div>
+     @if(gps()){<p>Coordenadas: {{gps()}}</p><div class="actions"><button type="button" class="secondary" (click)="clearGps()">Quitar ubicación</button></div>}
+     @if(gpsMessage()){<p role="status">{{gpsMessage()}}</p>}
+    </section>
+    <div class="actions">
+     <button type="submit" [disabled]="locating()">Revisar resultado</button>
+    </div>
+   </fieldset>
+  </form>
+  @if (reviewing()) {
+   @if(gps()){<p>Ubicación que se registrará: {{gps()}}</p>}@else{<p>Se registrará sin ubicación GPS.</p>}
+   <p>Registrar {{form.controls.tipo.value === 'Total' ? 'entrega total' : 'rechazo'}} para {{order().numeroOrden}}. Esta acción no puede deshacerse desde esta pantalla.</p>
+   <div class="actions">
+    <button type="button" (click)="confirm()" [disabled]="busy()">{{busy() ? 'Registrando…' : 'Confirmar resultado'}}</button>
+    <button type="button" class="secondary" (click)="reviewing.set(false)" [disabled]="busy()">Volver a editar</button>
+   </div>
+  }
+  }
+ </section>
+ }

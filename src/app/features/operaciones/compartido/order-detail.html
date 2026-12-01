@@ -1,0 +1,175 @@
+<a [routerLink]="back">← Volver a la bandeja</a>
+    <h1>Detalle de pedido</h1>
+    @if (loading()) {
+      <p role="status">Cargando detalle…</p>
+    } @else if (error()) {
+      <p role="alert" class="error">{{ error() }}</p>
+      <div class="actions">
+        <button type="button" (click)="load()">Reintentar</button>
+      </div>
+    }
+    @if (order(); as o) {
+      <section class="panel">
+        <h2>{{ o.numeroOrden }}</h2>
+        <span class="badge">{{ o.estado }}</span>
+        @if (back === '/ventas/pedidos' && o.estado === 'Borrador') {
+          <p><a [routerLink]="['/ventas/pedidos', o.idOrden, 'editar']">Reanudar borrador</a></p>
+        }
+        <dl class="grid">
+          <div>
+            <dt>Cliente</dt>
+            <dd>{{ o.razonSocialCliente || o.nombreCliente || 'No informado' }}</dd>
+          </div>
+          <div>
+            <dt>Prioridad</dt>
+            <dd>{{ o.prioridad || 'No informada' }}</dd>
+          </div>
+          <div>
+            <dt>Fecha registrada</dt>
+            <dd>{{ o.fechaOrden?.replace('T', ' ') || 'No informada' }}</dd>
+          </div>
+        </dl>
+        <p>{{ o.observaciones || 'Sin observaciones' }}</p>
+        <div class="table-wrap">
+          <table>
+            <caption>
+              Productos del pedido
+            </caption>
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>GTIN</th>
+                <th>Cantidad</th>
+                <th>Precio</th>
+                <th>Subtotal</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (d of o.detalles; track d.idDetalle) {
+                <tr>
+                  <td>{{ d.nombreProducto }}</td>
+                  <td>{{ d.codigoGtin }}</td>
+                  <td>{{ d.cantidadSolicitada }}</td>
+                  <td>{{ d.precioUnitario | currency: 'PEN' : 'S/ ' }}</td>
+                  <td>{{ d.subtotal | currency: 'PEN' : 'S/ ' }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5">El servidor no devolvió líneas.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="total">Total {{ o.montoTotal | currency: 'PEN' : 'S/ ' }}</p>
+      </section>
+      <p class="notice">{{ notice }}</p>
+      @if (deliveryRoute) {
+        <app-delivery-confirmation [order]="o" (refreshRequested)="load()" />
+      }
+      @if (dispatchRoute && !waybill()) {
+        <section class="panel" aria-labelledby="departure-title">
+          <h2 id="departure-title">Salida de despacho</h2>
+          @if (canDispatch()) {
+            <p>
+              La salida emitirá una guía y descontará la reserva del pedido en el almacén. Verifica
+              físicamente la carga y el camión asignado antes de continuar.
+            </p>
+            @if (reviewing()) {
+              <p>
+                Confirmar salida de <strong>{{ o.numeroOrden }}</strong
+                >. Esta operación no se puede deshacer desde esta pantalla.
+              </p>
+              <div class="actions">
+                <button (click)="dispatch()" [disabled]="busy()">Confirmar salida</button>
+                <button class="secondary" (click)="reviewing.set(false)" [disabled]="busy()">Cancelar</button>
+              </div>
+            } @else {
+              <div class="actions">
+                <button type="button" class="secondary" (click)="reviewDispatch()" [disabled]="busy()">Revisar salida</button>
+              </div>
+            }
+          } @else if (!busy() && !waybill()) {
+            <p>
+              La salida está disponible para pedidos con camión asignado y usuarios autorizados.
+            </p>
+          }
+        </section>
+      }
+    }
+    @if (busy()) {
+      <p role="status">Registrando salida… Espera la respuesta antes de salir de esta pantalla.</p>
+    }
+    @if (dispatchError()) {
+      <p role="alert" class="error">{{ dispatchError() }}</p>
+      <div class="actions">
+        <button type="button" class="secondary" (click)="load()" [disabled]="busy() || loading()">Consultar estado del pedido</button>
+      </div>
+    }
+    @if (waybillLoading()) {
+      <p role="status">Consultando guía de remisión…</p>
+    }
+    @if (waybillError()) {
+      <p role="alert" class="error">{{ waybillError() }}</p>
+      <div class="actions">
+        <button type="button" class="secondary" (click)="loadWaybill()" [disabled]="waybillLoading() || !canReadWaybill()">
+          Reintentar consulta de guía
+        </button>
+      </div>
+    }
+    @if (waybill(); as guide) {
+      <section class="panel" aria-labelledby="waybill-title">
+        <h2 id="waybill-title">Guía de remisión {{ guide.numeroGrr }}</h2>
+        <p role="status">Salida registrada para {{ guide.numeroOrden }}.</p>
+        <dl class="grid">
+          <div>
+            <dt>Camión</dt>
+            <dd>{{ guide.placaCamion }}</dd>
+          </div>
+          <div>
+            <dt>Conductor</dt>
+            <dd>{{ guide.nombreConductor }}</dd>
+          </div>
+          <div>
+            <dt>Emisión</dt>
+            <dd>{{ guide.fechaEmision }} {{ guide.horaEmision.slice(0, 8) }}</dd>
+          </div>
+          <div>
+            <dt>Destino</dt>
+            <dd>{{ guide.puntoLlegada }}</dd>
+          </div>
+          <div>
+            <dt>Código de verificación</dt>
+            <dd>{{ guide.codigoUnicoVerificacion }}</dd>
+          </div>
+        </dl>
+        <p>
+          Guía del proyecto académico. No acredita validación tributaria. Los documentos históricos
+          conservan su contenido original.
+        </p>
+        <div class="actions">
+          <button type="button" (click)="downloadWaybill()" [disabled]="pdfLoading() || !canReadWaybill()">
+            {{ pdfLoading() ? 'Descargando PDF…' : 'Descargar guía PDF' }}
+          </button>
+          <button type="button" class="secondary" (click)="downloadWaybill('preview')" [disabled]="pdfLoading() || !canReadWaybill()">Preparar vista PDF</button>
+        </div>
+        @if(previewUrl();as url){
+          <div class="actions">
+            <a class="button secondary" [href]="url" target="_blank" rel="noopener">Abrir PDF en otra pestaña</a>
+            <button type="button" class="secondary" (click)="clearPreview()">Cerrar vista preparada</button>
+          </div>
+        }
+        @if (pdfError()) {
+          <p role="alert" class="error">{{ pdfError() }}</p>
+        }
+        @if (pdfMessage()) {
+          <p role="status">{{ pdfMessage() }}</p>
+        }
+      </section>
+    }
+
+@if (dispatchRoute) {
+  <div class="actions">
+    <a class="button secondary" routerLink="/despacho/carga">Verificar carga de bultos antes de confirmar la salida</a>
+  </div>
+}

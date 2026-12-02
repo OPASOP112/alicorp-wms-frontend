@@ -10,7 +10,7 @@
     El sistema toma la demanda de los pedidos confirmados (no borrador) de las últimas
     semanas, la agrupa por semana y aplica <em>Holt-Winters aditivo con tendencia amortiguada (φ = 0.85)</em>
     y ciclo estacional de 4 semanas (quincena y fin de mes). Las métricas MAE, RMSE y R² describen el ajuste
-    <strong>sobre el histórico</strong>, no garantizan el futuro. Se necesitan al menos dos semanas con demanda por producto.
+    <strong>sobre el histórico</strong>, mientras que el intervalo de confianza al 95% (±1.96·RMSE) estima el rango operativo para stock de seguridad.
   </p>
 </aside>
 
@@ -53,8 +53,13 @@
           aria-describedby="forecast-help"
       /></label>
     </div>
-    <p id="forecast-help" class="muted">Elige entre 1 y 12 semanas a proyectar. Sin producto se analizan todos.</p>
-    <button type="submit">{{ busy() ? 'Calculando…' : 'Generar pronóstico' }}</button>
+    <p id="forecast-help" class="muted">Elige entre 1 y 12 semanas o simula ciclos estacionales completos:</p>
+    <div class="actions">
+      <button type="submit">{{ busy() ? 'Calculando…' : 'Generar pronóstico' }}</button>
+      <button type="button" class="secondary" (click)="aplicarHorizonte(4)">1 ciclo mensual (4 sem.)</button>
+      <button type="button" class="secondary" (click)="aplicarHorizonte(8)">Campaña bimestral (8 sem.)</button>
+      <button type="button" class="secondary" (click)="aplicarHorizonte(12)">Trimestre estacional (12 sem.)</button>
+    </div>
   </fieldset>
 </form>
 
@@ -181,6 +186,7 @@
                 <th scope="col">Periodo</th>
                 <th scope="col">Inicio de semana</th>
                 <th scope="col">Demanda</th>
+                <th scope="col">Rango stock (95% conf.)</th>
                 <th scope="col">Tipo</th>
               </tr>
             </thead>
@@ -190,14 +196,17 @@
                   <td>{{ point.etiqueta }}</td>
                   <td>{{ point.fechaInicio || '—' }}</td>
                   <td>{{ point.valor ?? 0 }}</td>
+                  <td>—</td>
                   <td><span class="badge">Histórico</span></td>
                 </tr>
               }
               @for (point of product.proyeccion; track $index) {
+                @let rango = rangoConfianza(point.valor, product.rmse);
                 <tr>
                   <td>{{ point.etiqueta }}</td>
                   <td>{{ point.fechaInicio || '—' }}</td>
                   <td>{{ point.valor ?? 0 }}</td>
+                  <td>{{ rango.min }} – {{ rango.max }} uds</td>
                   <td><span class="badge badge-warning">Proyección</span></td>
                 </tr>
               }
@@ -207,7 +216,7 @@
       </section>
     }
     <section aria-label="Exportación del pronóstico" class="actions">
-      <p class="muted">El CSV incluye el histórico semanal y las {{ response.horizonte }} semanas proyectadas por producto.</p>
+      <p class="muted">El CSV incluye el histórico semanal, las {{ response.horizonte }} semanas proyectadas y el intervalo de confianza al 95%.</p>
       <button type="button" class="secondary" [disabled]="busy() || !response.productos.length" (click)="exportCsv()">
         Exportar serie CSV
       </button>

@@ -41,6 +41,7 @@ export class Pronostico {
   private static readonly CHART_H = 220;
   private static readonly PAD = { l: 48, r: 18, t: 18, b: 32 };
   private static readonly HORIZONTE_POR_DEFECTO = 4;
+  private static readonly Z_95 = 1.96;
 
   readonly products = signal<Producto[]>([]);
   readonly productsError = signal('');
@@ -77,6 +78,12 @@ export class Pronostico {
         error: () =>
           this.productsError.set('No se pudo cargar la lista de productos. Pulsa Reintentar productos.'),
       });
+  }
+
+  aplicarHorizonte(semanas: number): void {
+    if (this.busy()) return;
+    this.form.controls.horizonte.setValue(semanas);
+    this.consultar();
   }
 
   consultar(): void {
@@ -147,6 +154,15 @@ export class Pronostico {
     };
   }
 
+  rangoConfianza(valor: number | null, rmse: number | null): { min: number; max: number } {
+    const v = Number(valor ?? 0);
+    const margen = Pronostico.Z_95 * Number(rmse ?? 0);
+    return {
+      min: Math.max(0, Math.round(v - margen)),
+      max: Math.round(v + margen),
+    };
+  }
+
   tendenciaLabel(tendencia: string | null): string {
     if (tendencia === 'CRECIENTE') return 'Creciente';
     if (tendencia === 'DECRECIENTE') return 'Decreciente';
@@ -173,21 +189,27 @@ export class Pronostico {
         ...(producto.proyeccion ?? []).map((p) => ({ ...p, tipo: 'Proyección' })),
       ].sort((a, b) => (a.fechaInicio || '').localeCompare(b.fechaInicio || ''));
 
-      return serieCompleta.map((punto) => [
-        producto.codigoGtin || '',
-        producto.nombre || '',
-        producto.categoria || '',
-        producto.unidadMedida || '',
-        punto.etiqueta || '',
-        punto.fechaInicio || '',
-        punto.tipo,
-        punto.valor ?? 0,
-        this.tendenciaLabel(producto.tendencia),
-        producto.demandaPromedio ?? 0,
-        producto.mae ?? 0,
-        producto.rmse ?? 0,
-        producto.r2 ?? 0,
-      ]);
+      return serieCompleta.map((punto) => {
+        const esProyeccion = punto.tipo === 'Proyección';
+        const rango = esProyeccion ? this.rangoConfianza(punto.valor, producto.rmse) : null;
+        return [
+          producto.codigoGtin || '',
+          producto.nombre || '',
+          producto.categoria || '',
+          producto.unidadMedida || '',
+          punto.etiqueta || '',
+          punto.fechaInicio || '',
+          punto.tipo,
+          punto.valor ?? 0,
+          rango ? rango.min : '',
+          rango ? rango.max : '',
+          this.tendenciaLabel(producto.tendencia),
+          producto.demandaPromedio ?? 0,
+          producto.mae ?? 0,
+          producto.rmse ?? 0,
+          producto.r2 ?? 0,
+        ];
+      });
     });
 
     downloadCsv(
@@ -201,6 +223,8 @@ export class Pronostico {
         'Inicio de semana',
         'Tipo',
         'Demanda',
+        'Mínimo (95%)',
+        'Máximo (95%)',
         'Tendencia',
         'Promedio semanal',
         'MAE',

@@ -26,7 +26,6 @@ export interface ChartModel {
   etiquetas: { x: number; text: string }[];
 }
 
-// CU: Pronóstico de demanda · RF/RNF: analítica de demanda (ML regresión lineal).
 @Component({
   selector: 'app-pronostico',
   imports: [ReactiveFormsModule],
@@ -38,7 +37,6 @@ export class Pronostico {
   private readonly catalog = inject(CatalogApi);
   private readonly destroyRef = inject(DestroyRef);
 
-  // Geometría fija del gráfico SVG (viewBox), con relleno para ejes.
   private static readonly CHART_W = 720;
   private static readonly CHART_H = 220;
   private static readonly PAD = { l: 48, r: 18, t: 18, b: 32 };
@@ -108,7 +106,6 @@ export class Pronostico {
       });
   }
 
-  /** Construye la geometría del gráfico a partir de la serie histórica y su proyección. */
   chart(producto: PronosticoProductoDTO): ChartModel {
     const serie: PuntoSerieDTO[] = [...(producto.historico ?? []), ...(producto.proyeccion ?? [])];
     const n = serie.length;
@@ -165,15 +162,52 @@ export class Pronostico {
   exportCsv(): void {
     const response = this.data();
     if (this.busy() || !response || !response.productos.length) return;
-    const filas = response.productos.flatMap((producto) =>
-      producto.proyeccion.map((punto) => [
-        producto.nombre,
-        producto.codigoGtin,
-        punto.etiqueta,
-        punto.fechaInicio,
-        punto.valor,
-      ]),
+
+    const productosOrdenados = [...response.productos].sort((a, b) =>
+      (a.nombre || '').localeCompare(b.nombre || ''),
     );
-    downloadCsv('alicorp-pronostico-demanda.csv', ['Producto', 'GTIN', 'Periodo', 'Inicio de semana', 'Demanda proyectada'], filas);
+
+    const filas = productosOrdenados.flatMap((producto) => {
+      const serieCompleta = [
+        ...(producto.historico ?? []).map((p) => ({ ...p, tipo: 'Histórico' })),
+        ...(producto.proyeccion ?? []).map((p) => ({ ...p, tipo: 'Proyección' })),
+      ].sort((a, b) => (a.fechaInicio || '').localeCompare(b.fechaInicio || ''));
+
+      return serieCompleta.map((punto) => [
+        producto.codigoGtin || '',
+        producto.nombre || '',
+        producto.categoria || '',
+        producto.unidadMedida || '',
+        punto.etiqueta || '',
+        punto.fechaInicio || '',
+        punto.tipo,
+        punto.valor ?? 0,
+        this.tendenciaLabel(producto.tendencia),
+        producto.demandaPromedio ?? 0,
+        producto.mae ?? 0,
+        producto.rmse ?? 0,
+        producto.r2 ?? 0,
+      ]);
+    });
+
+    downloadCsv(
+      'alicorp-pronostico-demanda.csv',
+      [
+        'GTIN',
+        'Producto',
+        'Categoría',
+        'Unidad',
+        'Periodo',
+        'Inicio de semana',
+        'Tipo',
+        'Demanda',
+        'Tendencia',
+        'Promedio semanal',
+        'MAE',
+        'RMSE',
+        'R2',
+      ],
+      filas,
+    );
   }
 }

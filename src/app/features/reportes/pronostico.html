@@ -1,16 +1,16 @@
 <header>
   <p class="eyebrow">Analítica de operaciones</p>
   <h1>Pronóstico de demanda</h1>
-  <p>Proyección semanal por producto mediante regresión lineal sobre la demanda real registrada.</p>
+  <p>Proyección semanal por producto mediante suavizamiento exponencial estacional (Holt-Winters) sobre la demanda real registrada.</p>
 </header>
 
 <aside class="notice" aria-label="Cómo se calcula el pronóstico">
   <strong>Cómo se calcula</strong>
   <p>
     El sistema toma la demanda de los pedidos confirmados (no borrador) de las últimas
-    semanas, la agrupa por semana y ajusta una recta <em>y = a + b·t</em>. La proyección continúa
-    esa tendencia. Las métricas MAE, RMSE y R² describen el ajuste <strong>sobre el histórico</strong>,
-    no garantizan el futuro. Se necesitan al menos dos semanas con demanda por producto.
+    semanas, la agrupa por semana y aplica <em>Holt-Winters aditivo con tendencia amortiguada (φ = 0.85)</em>
+    y ciclo estacional de 4 semanas (quincena y fin de mes). Las métricas MAE, RMSE y R² describen el ajuste
+    <strong>sobre el histórico</strong>, no garantizan el futuro. Se necesitan al menos dos semanas con demanda por producto.
   </p>
 </aside>
 
@@ -120,7 +120,7 @@
             <dd>{{ product.demandaPromedio ?? '—' }}</dd>
           </div>
           <div>
-            <dt>Pendiente (b)</dt>
+            <dt>Tendencia semanal (T)</dt>
             <dd>{{ product.pendiente ?? '—' }}</dd>
           </div>
           <div>
@@ -207,9 +207,9 @@
       </section>
     }
     <section aria-label="Exportación del pronóstico" class="actions">
-      <p class="muted">El CSV contiene las {{ response.horizonte }} semanas proyectadas por producto.</p>
+      <p class="muted">El CSV incluye el histórico semanal y las {{ response.horizonte }} semanas proyectadas por producto.</p>
       <button type="button" class="secondary" [disabled]="busy() || !response.productos.length" (click)="exportCsv()">
-        Exportar proyección CSV
+        Exportar serie CSV
       </button>
     </section>
   }

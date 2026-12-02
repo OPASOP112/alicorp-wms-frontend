@@ -53,3 +53,7 @@ Thumbs.db
 *.bak
 *.log
 /docs/evidencias/
+
+.agents/
+.screenshots/
+docs/

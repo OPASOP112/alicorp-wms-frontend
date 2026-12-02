@@ -45,6 +45,13 @@ describe('Pronostico: consultas explícitas', () => {
     expect(api.consultar).not.toHaveBeenCalled();
   });
 
+  it('envía el modelo seleccionado (Holt-Winters o Random Forest)', () => {
+    const { page, api } = setup();
+    page.form.controls.modelo.setValue('RANDOM_FOREST');
+    page.consultar();
+    expect(api.consultar).toHaveBeenCalledWith(null, 4, 'RANDOM_FOREST');
+  });
+
   it('evita consultas duplicadas mientras responde', () => {
     const { page, api } = setup();
     page.consultar();

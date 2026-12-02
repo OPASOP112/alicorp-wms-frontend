@@ -14,7 +14,7 @@ export interface ReporteProductividadResponseDTO {
   formato: string | null;
 }
 
-// Pronóstico de demanda (ML regresión lineal). Contratos espejo de los DTO Java.
+// Pronóstico de demanda (Series de tiempo y ML Random Forest). Contratos espejo de los DTO Java.
 export interface PuntoSerieDTO {
   etiqueta: string;
   fechaInicio: string | null;
@@ -41,6 +41,7 @@ export interface PronosticoProductoDTO {
 }
 
 export interface PronosticoDemandaResponseDTO {
+  modelo?: string;
   periodo: string;
   horizonte: number;
   semanasHistoricas: number;

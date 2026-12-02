@@ -1,16 +1,16 @@
 <header>
   <p class="eyebrow">Analítica de operaciones</p>
   <h1>Pronóstico de demanda</h1>
-  <p>Proyección semanal por producto mediante suavizamiento exponencial estacional (Holt-Winters) sobre la demanda real registrada.</p>
+  <p>Proyección semanal por producto mediante series de tiempo (Holt-Winters) o aprendizaje automático supervisado (Random Forest).</p>
 </header>
 
 <aside class="notice" aria-label="Cómo se calcula el pronóstico">
   <strong>Cómo se calcula</strong>
   <p>
-    El sistema toma la demanda de los pedidos confirmados (no borrador) de las últimas
-    semanas, la agrupa por semana y aplica <em>Holt-Winters aditivo con tendencia amortiguada (φ = 0.85)</em>
-    y ciclo estacional de 4 semanas (quincena y fin de mes). Las métricas MAE, RMSE y R² describen el ajuste
-    <strong>sobre el histórico</strong>, mientras que el intervalo de confianza al 95% (±1.96·RMSE) estima el rango operativo para stock de seguridad.
+    El sistema toma la demanda de los pedidos confirmados (no borrador) de las últimas semanas y la agrupa por semana ISO.
+    Puedes alternar entre <em>Holt-Winters aditivo amortiguado (φ = 0.85)</em> para estacionalidad de 4 semanas o
+    <em>Random Forest Regressor (Machine Learning · 25 árboles CART)</em> entrenado sobre rezagos (lags), media móvil y ciclo mensual.
+    Las métricas MAE, RMSE y R² evalúan el ajuste <strong>sobre el histórico</strong> y el intervalo al 95% (±1.96·RMSE) estima el rango operativo.
   </p>
 </aside>
 
@@ -43,6 +43,15 @@
           }
         </select></label
       >
+      <label for="forecast-model"
+        >Modelo predictivo<select
+          id="forecast-model"
+          formControlName="modelo"
+        >
+          <option value="HOLT_WINTERS">Holt-Winters amortiguado (Series de tiempo)</option>
+          <option value="RANDOM_FOREST">Random Forest · Árboles de Regresión (Machine Learning)</option>
+        </select></label
+      >
       <label for="forecast-horizon"
         >Horizonte (semanas)<input
           id="forecast-horizon"
@@ -73,6 +82,10 @@
   <section class="panel" aria-label="Resumen del pronóstico">
     <h2>Resumen del modelo</h2>
     <dl class="kpi kpi-resumen">
+      <div>
+        <dt>Algoritmo activo</dt>
+        <dd>{{ modeloLabel(response.modelo) }}</dd>
+      </div>
       <div>
         <dt>Periodicidad</dt>
         <dd>{{ response.periodo }}</dd>
@@ -216,7 +229,7 @@
       </section>
     }
     <section aria-label="Exportación del pronóstico" class="actions">
-      <p class="muted">El CSV incluye el histórico semanal, las {{ response.horizonte }} semanas proyectadas y el intervalo de confianza al 95%.</p>
+      <p class="muted">El CSV incluye el modelo utilizado, el histórico semanal, las {{ response.horizonte }} semanas proyectadas y el intervalo de confianza al 95%.</p>
       <button type="button" class="secondary" [disabled]="busy() || !response.productos.length" (click)="exportCsv()">
         Exportar serie CSV
       </button>

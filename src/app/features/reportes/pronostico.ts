@@ -6,7 +6,7 @@ import { finalize } from 'rxjs';
 import { errorMessage } from '../../core/http/api-error';
 import { CatalogApi } from '../catalogos/catalog-api';
 import { Producto } from '../catalogos/catalog.models';
-import { PronosticoApi } from './pronostico-api';
+import { ModeloPronostico, PronosticoApi } from './pronostico-api';
 import { PronosticoDemandaResponseDTO, PronosticoProductoDTO, PuntoSerieDTO } from './api.models';
 
 export interface ChartPunto {
@@ -57,6 +57,9 @@ export class Pronostico {
       nonNullable: true,
       validators: [Validators.required, Validators.min(1), Validators.max(12)],
     }),
+    modelo: new FormControl<ModeloPronostico>('HOLT_WINTERS', {
+      nonNullable: true,
+    }),
   });
 
   constructor() {
@@ -89,7 +92,7 @@ export class Pronostico {
   consultar(): void {
     if (this.busy()) return;
     this.form.markAllAsTouched();
-    const { idProducto, horizonte } = this.form.getRawValue();
+    const { idProducto, horizonte, modelo } = this.form.getRawValue();
     if (this.form.invalid || horizonte < 1 || horizonte > 12) {
       this.error.set('El horizonte debe ser un número entero entre 1 y 12 semanas.');
       return;
@@ -99,7 +102,7 @@ export class Pronostico {
     this.data.set(null);
     this.consulted.set(false);
     this.api
-      .consultar(idProducto, horizonte)
+      .consultar(idProducto, horizonte, modelo)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.busy.set(false)),
@@ -111,6 +114,12 @@ export class Pronostico {
         },
         error: (error: unknown) => this.error.set(errorMessage(error)),
       });
+  }
+
+  modeloLabel(modelo: string | undefined | null): string {
+    return modelo === 'RANDOM_FOREST'
+      ? 'Random Forest (Machine Learning · Smile)'
+      : 'Holt-Winters amortiguado (Series de tiempo)';
   }
 
   chart(producto: PronosticoProductoDTO): ChartModel {
@@ -179,6 +188,7 @@ export class Pronostico {
     const response = this.data();
     if (this.busy() || !response || !response.productos.length) return;
 
+    const algoritmo = this.modeloLabel(response.modelo);
     const productosOrdenados = [...response.productos].sort((a, b) =>
       (a.nombre || '').localeCompare(b.nombre || ''),
     );
@@ -193,6 +203,7 @@ export class Pronostico {
         const esProyeccion = punto.tipo === 'Proyección';
         const rango = esProyeccion ? this.rangoConfianza(punto.valor, producto.rmse) : null;
         return [
+          algoritmo,
           producto.codigoGtin || '',
           producto.nombre || '',
           producto.categoria || '',
@@ -215,6 +226,7 @@ export class Pronostico {
     downloadCsv(
       'alicorp-pronostico-demanda.csv',
       [
+        'Modelo',
         'GTIN',
         'Producto',
         'Categoría',
